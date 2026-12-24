@@ -134,7 +134,7 @@ float zPuruz = 1.0, zOyuk = 1.0, zEk = 0.0;
   // ================= Kurulum =================
   let ren = null, kanvas = null, genis = 1, yuksek = 1, dinamik = 1, dokun = false;
   let gunesY = null, gunesU = null, gunesYon = new T.Vector3(0.4, 0.75, 0.5).normalize(), taban = -30, kat = 0.022;
-  let pozlama = 1, kareNo = 0;
+  let pozlama = 1, ekPoz = 1, kareNo = 0;
   const P = {};                                                   // ekran geçişleri ve hedefleri
   const tamKam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const tamGeo = new T.BufferGeometry();
@@ -559,7 +559,7 @@ void main() {
     for (let i = pz.length - 1; i > 0; i--) { y.tK.value = pz[i].texture; y.zP.value.set(1 / pz[i].width, 1 / pz[i].height); y.zG.value = 1; gec(M.pBuy, pz[i - 1]); }
     // son geçiş ekrana
     const su = M.son.uniforms;
-    su.tRenk.value = renkH.texture; su.tParla.value = pz[0].texture; su.zP.value.set(1 / w, 1 / h); su.zPoz.value = pozlama; su.zParla.value = ORT.parlama / pz.length * 2.2;
+    su.tRenk.value = renkH.texture; su.tParla.value = pz[0].texture; su.zP.value.set(1 / w, 1 / h); su.zPoz.value = pozlama * ekPoz; su.zParla.value = ORT.parlama / pz.length * 2.2;
     su.zZaman.value = ORTAK.zZaman.value; su.zAci.value = genis / yuksek; su.zKeskin.value = 0.28 + (1 - dinamik) * 0.8;
     gec(M.son, null);
     ustCiz(scene, camera);
@@ -573,7 +573,7 @@ void main() {
     scene.background = arka; ren.autoClear = true;
   }
   function cizDuz(scene, camera) {
-    ren.toneMappingExposure = pozlama * 0.62; kare.yumusak.value = 0;      // ACES ortayı parlak verir: AgX'li kalitelerle aynı aydınlıkta dursun
+    ren.toneMappingExposure = pozlama * ekPoz * 0.62; kare.yumusak.value = 0;      // ACES ortayı parlak verir: AgX'li kalitelerle aynı aydınlıkta dursun
     ren.setRenderTarget(null); ren.autoClear = true;
     camera.layers.set(0); ren.render(scene, camera);
     ren.autoClear = false;
@@ -663,7 +663,7 @@ void main() {
     ekran(o) { const u = M.son.uniforms; for (const k in o) u[k].value = o[k]; },
     set ekSahne(s) { sahneEk = s; }, get ekSahne() { return sahneEk; },
     get ren() { return ren; }, get A() { return A; }, get kalite() { return kalite; }, get otomatik() { return otomatik; }, get dokun() { return dokun; },
-    get golgeUzak() { return gunesU?.shadow.map ? { harita: gunesU.shadow.map.texture, matris: gunesU.shadow.matrix } : null; }, get gunes() { return gunesYon; }, get gunesIsik() { return gunesY; }, get pozlama() { return pozlama; }, set pozlama(x) { pozlama = x; },
+    get golgeUzak() { return gunesU?.shadow.map ? { harita: gunesU.shadow.map.texture, matris: gunesU.shadow.matrix } : null; }, get gunes() { return gunesYon; }, get gunesIsik() { return gunesY; }, get pozlama() { return pozlama; }, set pozlama(x) { pozlama = x; }, get ekPoz() { return ekPoz; }, set ekPoz(x) { ekPoz = x; },
     get dinamik() { return dinamik; }, set dinamik(x) { dinamik = x; }, set sabit(x) { sabit = x; },
     get olcum() { return { gpuMs: +gpuMs.toFixed(2), kareMs: +kareMs.toFixed(2), cpuMs: +cpuMs.toFixed(2), dinamik, kalite, cagri: ren.info.render.calls, ucgen: ren.info.render.triangles, gpu: gpuAdi() }; },
     get hedefler() { return P; },

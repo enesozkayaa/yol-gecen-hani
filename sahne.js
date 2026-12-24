@@ -272,7 +272,7 @@ const Sahne = (() => {
     const cp = camera.position; parcaG.forEach(o => { const u = Math.hypot(o.p.x - cp.x, o.p.z - cp.z); Tuzak3B.guncelle(o, oyunT, dt); if (u < 120) Efekt.tuzakSurekli(o, dt); if (o.vurdu) { o.vurdu = false; if (u < 90) { sarsinti(0.4, o.p.x, o.p.z); cal('pres', o.p.x, o.p.y || 0, o.p.z); } } }); Tuzak3B.isiklar(zaman, farAcik > 0.9);
     if (hay?.model) Tuzak3B.guncelle(hay.model, zaman, dt); if (vurg) holo(0xff2010, 1.6).uniforms.zGuc.value = 1.1 + 0.8 * Math.sin(zaman * 9);
     imlecler.forEach(o => { const k = 1 - Math.exp(-dt * 12); o.x += (o.hx - o.x) * k; o.y += (o.hy - o.y) * k; o.z += (o.hz - o.z) * k; o.g.position.set(o.x, o.y + 0.03, o.z); if (o.ic) { o.ic.g.rotation.y = -o.hr; Tuzak3B.guncelle(o.ic, zaman, dt); } o.ok.position.y = 4.6 + Math.sin(zaman * 4) * 0.35; });
-    simsekGuncelle(dt); Araba3B.bitir?.(); farlar(); const ex = cp.x, ey = cp.y, ez = cp.z; kameraGuncelle(dt); _hz.set(cp.x - ex, cp.y - ey, cp.z - ez).multiplyScalar(1 / Math.max(0.004, dt)); if (_hz.lengthSq() > 3600) _hz.set(0, 0, 0);
+    simsekGuncelle(dt); Araba3B.bitir?.(); farlar(); const ex = cp.x, ey = cp.y, ez = cp.z; kameraGuncelle(dt); Gorsel.ekPoz += ((kam.mod === 'genel' && saat === 'gece' ? 2.4 : 1) - Gorsel.ekPoz) * (1 - Math.exp(-dt * 3));   /* gece yol ve tuzak kurarken harita seçilsin, yarış karanlık kalsın */ _hz.set(cp.x - ex, cp.y - ey, cp.z - ez).multiplyScalar(1 / Math.max(0.004, dt)); if (_hz.lengthSq() > 3600) _hz.set(0, 0, 0);
     Ortam.guncelle(dt, camera, _hz); const L = []; arabalar.forEach(A => { if (A.s && !A.s.dus && !A.hayaletMi) L.push(A.s); }); Efekt.guncelle(dt, camera, L); Gorsel.ciz(scene, camera, dt); ilkKare = false;
   }
 
