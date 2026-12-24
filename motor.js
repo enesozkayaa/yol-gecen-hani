@@ -7,13 +7,20 @@
 
 const Motor = (() => {
   const D = typeof Dunya !== 'undefined' ? Dunya : require('./dunya.js');
-  const SECIM_SURE = 12, PUAN_SURE = 7, GERI_SAYIM = 3, AZAMI_TUZAK = 22;
+  const SECIM_SURE = 12, PUAN_SURE = 9, GERI_SAYIM = 3, AZAMI_TUZAK = 22;
+  // Günün saati / hava: 'karisik' ayarında her tur değişir (ilk tur hep gündüz)
+  const SAATLER = ['sabah', 'ogle', 'aksam', 'yagmur', 'gece'], ILK_SAAT = ['ogle', 'sabah', 'aksam'];
   let M = null, cikisFn = null, sayac = null;
   const yay = m => cikisFn && cikisFn.herkese(m);
   const birine = (no, m) => { const o = M.oyuncular[no]; if (o && !o.bot && cikisFn.birine) cikisFn.birine(o.id, m); };
   const rnd = (a, b) => a + Math.random() * (b - a);
   const aktifler = () => M.oyuncular.filter(o => !o.cikti);
-  const dunyaYenile = () => { M.d = D.kur(M.ayar.ortam, M.dizi, M.parcalar); };
+  const dunyaYenile = () => { M.d = D.kur(M.ayar.ortam, M.dizi, M.parcalar); M.d.islak = M.saat === 'yagmur'; };
+  function saatCek() {
+    if (SAATLER.includes(M.ayar.hava)) return M.ayar.hava;
+    if (!M.saatTorba || !M.saatTorba.length) { const l = SAATLER.filter(s => s !== M.saat); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } M.saatTorba = l; }
+    return M.saatTorba.pop();
+  }
 
   function baslat(oyuncular, ayar, cikis) {
     durdur();
@@ -23,31 +30,35 @@ const Motor = (() => {
       tur: 0, dizi: [], parcalar: [], sonId: 0, faz: 'bos', t: 0, fazBitis: 0, el: {}, yolEl: {}, koydu: {}, guc: {}, kimseBitirmedi: false,
       secim: null, yaris: null, botPlan: {}, sonDurum: 0, yolSira: [],
     };
+    M.saat = SAATLER.includes(ayar.hava) ? ayar.hava : ILK_SAAT[Math.floor(Math.random() * ILK_SAAT.length)];
+    M.sonrakiSaat = saatCek();
     // başlangıçta kısa bir pist
     ['duz', Math.random() < 0.5 ? 'sagHafif' : 'solHafif', 'duz'].forEach(t => M.dizi.push(...D.uygunYol(M.dizi, t).ekler));
     dunyaYenile();
-    yay({ tip: 'basla', oyuncular: M.oyuncular.map(o => ({ no: o.no, id: o.id, ad: o.ad, bot: !!o.bot, renk: o.renk })), ayar, dizi: M.dizi });
+    yay({ tip: 'basla', oyuncular: M.oyuncular.map(o => ({ no: o.no, id: o.id, ad: o.ad, bot: !!o.bot, renk: o.renk })), ayar, dizi: M.dizi, saat: M.saat, sonrakiSaat: M.sonrakiSaat });
     turBaslat();
-    if (!cikis.elle) sayac = setInterval(() => tik(1 / 30), 1000 / 30);
+    // gerçek zamana göre ilerle: yavaş bilgisayarda ya da arkadaki sekmede de saat geri kalmasın
+    if (!cikis.elle) { let son = Date.now(), borc = 0; sayac = setInterval(() => { const s = Date.now(); borc = Math.min(1.3, borc + (s - son) / 1000); son = s; while (borc >= 1 / 30 && M) { borc -= 1 / 30; tik(1 / 30); } }, 1000 / 60); }
   }
   function durdur() { clearInterval(sayac); sayac = null; M = null; }
 
   // ---------- Kart seçme ----------
+  // Pist iyice yükselince iniş yolları, yere yakınken çıkış yolları daha sık gelsin (hep tavana yapışmasın)
+  const egimi = T => (T.seg || []).reduce((s, x) => s + (x.dh || 0), 0);
+  const agirligi = T => { const e = egimi(T); if (!e || !M.d) return T.agirlik; const f = M.d.cizgi[M.d.cizgi.length - 1].y / 54; return T.agirlik * (e > 0 ? Math.max(0.1, 1 - Math.pow(f, 1.4)) : f < 0.08 ? 0.3 : 1 + 2.6 * f); };
   function agirlikliCek(havuz) {
-    const toplam = havuz.reduce((s, [, T]) => s + T.agirlik, 0);
-    let r = Math.random() * toplam; for (const [k, T] of havuz) { r -= T.agirlik; if (r <= 0) return k; } return havuz[0][0];
+    const toplam = havuz.reduce((s, [, T]) => s + agirligi(T), 0);
+    let r = Math.random() * toplam; for (const [k, T] of havuz) { r -= agirligi(T); if (r <= 0) return k; } return havuz[0][0];
   }
   function kartUret(tip, n) {
+    const kartlar = [], cek = h => { const y = h.filter(([k]) => !kartlar.includes(k)); return agirlikliCek(y.length ? y : h); };   // bir elde aynı karttan iki tane gelmesin
     if (tip === 'yol') {
       // nadir yollar (delikli) bütün oyunda en fazla 'nadir' kez gelir, bir seferde en fazla 1 tane
       M.nadirSayac = M.nadirSayac || {};
       const havuz = D.YOL_KARTLARI.filter(k => !D.YOLLAR[k].nadir || (M.nadirSayac[k] || 0) < D.YOLLAR[k].nadir).map(k => [k, D.YOLLAR[k]]);
-      const kartlar = [];
       for (let i = 0; i < n; i++) {
-        let t = agirlikliCek(havuz);
-        if (D.YOLLAR[t].nadir && kartlar.includes(t)) t = 'duz';
-        if (D.YOLLAR[t].engebe && kartlar.filter(k => D.YOLLAR[k].engebe).length >= 2) t = Math.random() < 0.5 ? 'tepe' : 'zikzak';   // bir elde en fazla 2 engebeli yol
-        kartlar.push(t);
+        const dolu = kartlar.filter(k => D.YOLLAR[k].engebe).length >= 2;      // bir elde en fazla 2 engebeli yol
+        kartlar.push(cek(dolu ? havuz.filter(([k]) => !D.YOLLAR[k].engebe) : havuz));
       }
       kartlar.forEach(t => { if (D.YOLLAR[t].nadir) M.nadirSayac[t] = (M.nadirSayac[t] || 0) + 1; });
       return kartlar.map(tur => ({ tur, alan: null }));
@@ -55,12 +66,13 @@ const Motor = (() => {
     const katlar = M.ayar.katlar || {};
     const havuz = Object.entries(D.TURLER).filter(([, T]) => katlar[T.kat] !== false);
     if (!havuz.length) havuz.push(['mayin', D.TURLER.mayin]);
-    const kartlar = Array.from({ length: n }, () => agirlikliCek(havuz));
-    if (M.kimseBitirmedi && M.parcalar.length && katlar.fayda !== false) kartlar[n - 1] = Math.random() < 0.5 ? 'bomba' : 'silgi';
+    for (let i = 0; i < n; i++) kartlar.push(cek(havuz));
+    if (M.kimseBitirmedi && M.parcalar.length && katlar.fayda !== false) { const t = Math.random() < 0.5 ? 'bomba' : 'silgi'; if (!kartlar.includes(t)) kartlar[n - 1] = t; }
     return kartlar.map(tur => ({ tur, alan: null }));
   }
   function turBaslat() {
     M.tur++;
+    if (M.tur > 1) { M.saat = M.sonrakiSaat; M.sonrakiSaat = saatCek(); M.d.islak = M.saat === 'yagmur'; }
     M.el = {}; M.yolEl = {}; M.koydu = {};
     secimBaslat('yol');
   }
@@ -72,7 +84,7 @@ const Motor = (() => {
     M.fazBitis = M.t + SECIM_SURE;
     M.botSecPlan = {};
     akt.forEach(o => { if (o.bot) M.botSecPlan[o.no] = M.t + rnd(1.2, 5); });
-    yay({ tip: 'faz', faz: 'secim', secimTip: tip, tur: M.tur, kartlar: M.secim.kartlar, kalan: SECIM_SURE, puan: puanlar() });
+    yay({ tip: 'faz', faz: 'secim', secimTip: tip, tur: M.tur, kartlar: M.secim.kartlar, kalan: SECIM_SURE, puan: puanlar(), saat: M.saat, sonrakiSaat: M.sonrakiSaat });
   }
   function secimYap(no, k) {
     const S = M.secim;
@@ -178,10 +190,10 @@ const Motor = (() => {
     }
     for (let k = 0; k < 30; k++) {
       let n;
-      if (tur === 'korkuluk') { const p = nokta(0).p, yan = (Math.random() < 0.5 ? -1 : 1) * (p.w / 2 - 0.3); n = { x: p.x - Math.sin(p.a) * yan, y: p.y, z: p.z + Math.cos(p.a) * yan, a: p.a }; }
-      else if (tur === 'duvar') n = nokta(rnd(-1.6, 1.6));
+      if (tur === 'korkuluk') { const p = nokta(0).p, yan = (Math.random() < 0.5 ? -1 : 1) * (p.w / 2 - 0.45); n = { x: p.x - Math.sin(p.a) * yan, y: p.y, z: p.z + Math.cos(p.a) * yan, a: p.a }; }
+      else if (tur === 'duvar') n = nokta(rnd(-2.4, 2.4));
       else if (['turbo', 'pervane', 'cekic', 'pres', 'ruzgar', 'civi', 'rampa', 'ufo'].includes(tur)) n = nokta(0);
-      else n = nokta(rnd(-1.8, 1.8));
+      else n = nokta(rnd(-2.7, 2.7));
       let r = Math.round(n.a / (Math.PI / 4)) * (Math.PI / 4);
       if (tur === 'duvar' || tur === 'blok') r += Math.PI / 2;
       if (tur === 'ruzgar' && Math.random() < 0.5) r += Math.PI;   // rüzgâr sağa ya da sola üflesin
@@ -218,42 +230,78 @@ const Motor = (() => {
     const Y = M.yaris;
     Y.t += dt;
     if (Y.t < 0) return;
-    const adimS = 3, h = dt / adimS;
-    for (const no in Y.botlar) {
-      const b = Y.botlar[no], a = b.a;
-      if (a.bitti && !a.havada) continue;
-      for (let k = 0; k < adimS; k++) {
-        const g = D.botGirdi(b, M.d, Y.t, h);
-        const ol = D.adim(a, g, M.d, Y.t, h);
-        for (const o2 in Y.arabalar) if (o2 !== no) D.arabaCarp(a, Y.arabalar[o2]);
-        ol.forEach(o => {
-          if (o.tip === 'mayin' || o.tip === 'kapan') yay({ tip: 'patla', pid: o.pid, no: +no, x: o.x, y: o.y, z: o.z, t: Y.t, kapan: o.tip === 'kapan' });
-          else if (o.tip === 'bitis') bitirdi(+no);
-        });
-      }
+    const adimS = 2, h = dt / adimS;
+    M.d.arabalar = Object.values(Y.arabalar);
+    for (const no in Y.arabalar) if (!Y.botlar[no]) {      // insanlar: iki mesaj arasında hızıyla ilerlet, botlar doğru yere çarpsın
+      const a = Y.arabalar[no]; a.mesajT = (a.mesajT || 0) + dt;
+      if (a.mesajT < 0.25 && !a.dus && !a.bitti) { a.x += a.vx * dt; a.z += a.vz * dt; if (a.havada) { a.y += a.vy * dt; a.vy -= D.G * dt; } }
     }
-    if (M.t - M.sonDurum > 1 / 15) {
+    for (const no in Y.botlar) {
+      const b = Y.botlar[no], a = b.a, ol = [];
+      const g = D.botGirdi(b, M.d, Y.t, dt);
+      for (let k = 0; k < adimS; k++) {
+        D.adim(a, g, M.d, Y.t - dt + h * (k + 1), h, ol);
+        for (const o2 in Y.arabalar) if (o2 !== no) D.arabaCarp(a, Y.arabalar[o2], ol);
+      }
+      a.fren = g.gaz < 0 ? 1 : 0;
+      if (ol.some(o => o.tip === 'carpti' && o.ne === 'araba') && Math.random() < 0.4) b.kornaT = 0.2 + Math.random() * 0.55;      // çarpışınca kornaya basar
+      b.kornaT = (b.kornaT || 0) - dt; a.korna = b.kornaT > 0 && !a.dus ? 1 : 0;
+      const vurus = [];
+      ol.forEach(o => {
+        if (o.tip === 'mayin' || o.tip === 'kapan') yay({ tip: 'patla', pid: o.pid, no: +no, x: o.x, y: o.y, z: o.z, t: Y.t, kapan: o.tip === 'kapan' });
+        else if (o.tip === 'bitis') bitirdi(+no);
+        const v = vurusYap(o); if (v) vurus.push(v);
+      });
+      if (vurus.length) yay({ tip: 'vurus', no: +no, l: vurus, t: +Y.t.toFixed(3) });
+      if (M.olayDinle) M.olayDinle(+no, ol);      // test aracı için
+    }
+    if (M.t - M.sonDurum > (cikisFn.hizli ? 0 : 1 / 15)) {      // aynı bilgisayardaki oyunda her adımda, ağda saniyede 15 kez
       M.sonDurum = M.t;
       const l = [];
       for (const no in Y.arabalar) {
         const a = Y.arabalar[no];
-        l.push([+no, +a.x.toFixed(2), +a.y.toFixed(2), +a.z.toFixed(2), +a.a.toFixed(3), +a.spin.toFixed(2), bayrak(a), +Math.hypot(a.vx, a.vz).toFixed(1), a.ci]);
+        l.push([+no, ...arabaPaket(a)]);
       }
-      yay({ tip: 'durum', l, t: +Y.t.toFixed(2) });
+      yay({ tip: 'durum', l, t: +Y.t.toFixed(3) });
     }
     const kalanlar = aktifler().filter(o => Y.arabalar[o.no] && !Y.arabalar[o.no].bitti);
-    if (!kalanlar.length && Y.bitisT === undefined) Y.bitisT = Y.t + 1.5;
+    if (!kalanlar.length && Y.bitisT === undefined) Y.bitisT = Y.t + 2.4;
     if (Y.t >= Y.son || (Y.bitisT !== undefined && Y.t >= Y.bitisT)) puanFaz();
   }
-  const bayrak = a => (a.havada ? 1 : 0) | (a.dus ? 2 : 0) | (a.bitti ? 4 : 0) | (a.turboT > 0 ? 8 : 0) | (a.kayiyor > 0.3 ? 16 : 0) | (a.kalkan > 0 ? 32 : 0) | (a.yerde === 'bal' ? 64 : 0) | (a.hayalet ? 128 : 0);
   function bitirdi(no) {
     const Y = M.yaris;
     if (Y.bitenler.includes(no)) return;
     const a = Y.arabalar[no]; if (a) a.bitti = true;
-    Y.bitenler.push(no);
+    Y.bitenler.push(no); if (a) a.park = Y.bitenler.length - 1;
     if (Y.bitenler.length === 1) Y.son = Math.min(Y.son, Y.t + Math.max(15, Math.round(M.d.cizgi.length / 15)));
     yay({ tip: 'bitirdi', no, sira: Y.bitenler.length, sure: +Y.t.toFixed(2), son: Y.son });
   }
+
+  // Arabanın ağdan giden hâli: [x, y, z, q×4 (binde), bayraklar, vx, vy, vz, ci, direksiyon (yüzde), hasar]
+  const bayrak = a => (a.havada ? 1 : 0) | (a.dus ? 2 : 0) | (a.bitti ? 4 : 0) | (a.turboT > 0 ? 8 : 0) | (a.kayiyor > 0.3 ? 16 : 0) | (a.kalkan > 0 ? 32 : 0) | (a.yerde === 'bal' ? 64 : 0) | (a.hayalet ? 128 : 0)
+    | (a.fren || a.patinaj < 0 ? 256 : 0) | (a.patlakT > 0 ? 512 : 0) | (a.ezik ? 1024 : 0) | (a.ufoKal ? 2048 : 0) | (a.patinaj > 0 ? 4096 : 0) | (a.korna ? 8192 : 0) | (a.nitroYaniyor ? 16384 : 0);
+  function arabaPaket(a) {
+    const q = a.q, y = (x, n) => +(+x || 0).toFixed(n);
+    return [y(a.x, 2), y(a.y, 2), y(a.z, 2), Math.round(q[0] * 1000), Math.round(q[1] * 1000), Math.round(q[2] * 1000), Math.round(q[3] * 1000), bayrak(a), y(a.vx, 1), y(a.vy, 1), y(a.vz, 1), a.ci, Math.round((a.direk || 0) * 100), Math.round(a.hasar || 0)];
+  }
+  function arabaAc(l) {
+    const [x, y, z, q0, q1, q2, q3, b, vx, vy, vz, ci, dr, hs] = l.map(Number);
+    if (![x, y, z, q0, q1, q2, q3].every(Number.isFinite)) return null;
+    const n = Math.hypot(q0, q1, q2, q3) || 1, q = [q0 / n, q1 / n, q2 / n, q3 / n];
+    const fx = 1 - 2 * (q[1] * q[1] + q[2] * q[2]), fz = 2 * (q[0] * q[2] - q[3] * q[1]);
+    return { x, y, z, q, a: Math.atan2(fz, fx), vx: vx || 0, vy: vy || 0, vz: vz || 0, ci: Math.max(0, ci | 0), direk: (dr || 0) / 100, hasar: hs || 0, bayrak: b | 0,
+      havada: !!(b & 1), dus: b & 2 ? 1 : 0, bitti: !!(b & 4), turboT: b & 8 ? 1 : 0, kayiyor: b & 16 ? 1 : 0, kalkan: b & 32 ? 1 : 0, yerde: b & 64 ? 'bal' : 'yol', hayalet: b & 128 ? 1 : 0,
+      fren: b & 256 ? 1 : 0, patlakT: b & 512 ? 1 : 0, ezik: b & 1024 ? 1 : 0, ufo: b & 2048 ? 1 : 0, patinaj: b & 4096 ? 1 : 0, korna: b & 8192 ? 1 : 0, nitroYaniyor: !!(b & 16384) };
+  }
+  // Çarpma olaylarının ağ hâli (hasar ve efekt herkeste aynı görünsün)
+  const VURUS = { carpti: 1, vurdu: 2, ezildi: 3, patladi: 4, isirildi: 5, cakildi: 6, dogdu: 7, patlak: 8, yay: 9, ufo: 10, ufoKaldir: 11, indi: 12, kalkan: 13, toparlan: 14, ters: 15 };
+  function vurusYap(o) {
+    const k = VURUS[o.tip]; if (!k || (k === 1 && o.guc < 3) || (k === 12 && o.guc < 6)) return null;
+    const y = x => +(+x || 0).toFixed(2);
+    return [k, Math.round((o.guc || 0) * 10) / 10, y(o.x ?? o.x0), y(o.y ?? o.y0), y(o.z ?? o.z0), y(o.lx), y(o.ly), y(o.lz), y(o.lnx), y(o.lny), y(o.lnz), o.ne || (o.su ? 'su' : 0)];
+  }
+  const VURUS_AD = Object.fromEntries(Object.entries(VURUS).map(([a, b]) => [b, a]));
+  function vurusAc(l) { const [k, guc, x, y, z, lx, ly, lz, lnx, lny, lnz, ne] = l; return { tip: VURUS_AD[k], guc: +guc || 0, x, y, z, lx, ly, lz, lnx, lny, lnz, ne: ne || undefined, su: ne === 'su' }; }
 
   // ---------- Puan ----------
   const puanlar = () => M.oyuncular.map(o => o.puan);
@@ -268,7 +316,7 @@ const Motor = (() => {
     const bitti = M.ayar.bitis === 'puan' ? enYuksek >= M.ayar.hedefPuan : M.tur >= M.ayar.turSayisi;
     M.fazBitis = M.t + PUAN_SURE;
     M.oyunBitti = bitti;
-    yay({ tip: 'faz', faz: 'puan', sonuc, puan: puanlar(), tur: M.tur, bitti, kalan: PUAN_SURE, kimse: M.kimseBitirmedi });
+    yay({ tip: 'faz', faz: 'puan', sonuc, puan: puanlar(), tur: M.tur, bitti, kalan: PUAN_SURE, kimse: M.kimseBitirmedi, sonrakiSaat: M.sonrakiSaat });
   }
   function oyunSonu() {
     M.faz = 'son';
@@ -316,10 +364,11 @@ const Motor = (() => {
     else if (m.tip === 'imlec' && M.faz === 'yerlestir') { const im = { tip: 'imlec', no, x: m.x, y: m.y, z: m.z, r: m.r }; if (cikisFn.digerlerine) cikisFn.digerlerine(id, im); else yay(im); }
     else if (m.tip === 'ben' && M.faz === 'yaris' && Array.isArray(m.d)) {
       const a = M.yaris.arabalar[no]; if (!a) return;
-      const [x, y, z, aci, spin, b, vx, vz, ci] = m.d.map(Number);
-      if (![x, y, z, aci].every(Number.isFinite)) return;   // bozuk mesaj yarışı kilitlemesin
-      Object.assign(a, { x, y, z, a: aci, spin: spin || 0, vx: vx || 0, vz: vz || 0, ci: Math.max(0, ci | 0), havada: !!(b & 1), dus: b & 2 ? 1 : 0, turboT: b & 8 ? 1 : 0, kayiyor: b & 16 ? 1 : 0, kalkan: b & 32 ? 1 : 0, yerde: b & 64 ? 'bal' : 'yol', hayalet: b & 128 ? 1 : 0 });
+      const bitti = a.bitti, s = arabaAc(m.d);
+      if (!s) return;   // bozuk mesaj yarışı kilitlemesin
+      Object.assign(a, s); a.bitti = bitti; a.mesajT = 0;
     }
+    else if (m.tip === 'vurus' && M.faz === 'yaris' && Array.isArray(m.l)) { const v = { tip: 'vurus', no, l: m.l.slice(0, 6), t: +M.yaris.t.toFixed(3) }; if (cikisFn.digerlerine) cikisFn.digerlerine(id, v); }
     else if (m.tip === 'mayin' && M.faz === 'yaris') {
       const Y = M.yaris, kap = M.d.mayinKapali.get(m.pid) ?? -1;
       if (kap > Y.t + 0.6) return;
@@ -340,6 +389,6 @@ const Motor = (() => {
     if (M.faz === 'yerlestir') { M.koydu[o.no] = true; hepsiKoyduMu(); }
   }
 
-  return { baslat, durdur, tik, girdi, cikis, get durum() { return M; } };
+  return { baslat, durdur, tik, girdi, cikis, arabaPaket, arabaAc, vurusYap, vurusAc, get durum() { return M; } };
 })();
 if (typeof module !== 'undefined') module.exports = Motor;
