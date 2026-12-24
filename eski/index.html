@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Yol Geçen Hanı (eski görünüm)</title>
+  <meta name="description" content="Yol Geçen Hanı: pisti birlikte kur, tuzak koy, sonra o pistte arabalarla yarış! Botlarla ya da online arkadaşlarınla.">
+  <meta name="theme-color" content="#1a3a6a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="icon" href="ikonlar/ikon-192.png">
+  <link rel="apple-touch-icon" href="ikonlar/ikon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="sahne"></canvas>
+
+  <!-- Giriş -->
+  <section id="giris" class="ekran">
+    <div class="kart">
+      <div class="baslik">YOL GEÇEN<br><span>HANI</span></div>
+      <p class="alt"><b>🏎️ Pisti birlikte kur, sonra yarış!</b> Her turda herkes önce bir <b>yol</b>, sonra bir <b>tuzak</b> kapar. Yolunu pistin ucuna kendin eklersin, tuzağı yolun istediğin yerine koyarsın. Sonra arabanın arkasından bakarak o pistte yarışırsın!</p>
+      <p class="durum">🕹️ Bu, eski görünümlü sürüm (yedek). <a href="../">Yeni gerçekçi sürüme dön</a></p>
+      <label for="adim">Adın</label>
+      <input id="adim" maxlength="14" placeholder="Adın" autocomplete="off">
+      <button id="botlaBtn" class="ana">🤖 Botlarla oyna</button>
+      <button id="odaKurBtn" class="ikinci">🌐 Online oda aç</button>
+      <div class="satir">
+        <input id="odaKoduGir" maxlength="5" placeholder="ODA KODU" autocomplete="off" autocapitalize="characters">
+        <button id="katilBtn">Katıl</button>
+      </div>
+      <p id="girisDurum" class="durum"></p>
+      <details class="nasil">
+        <summary>📖 Nasıl oynanır?</summary>
+        <ul>
+          <li>2 ile 6 kişi. Tek başına botlarla ya da online odada (boş yerlere bot da eklenebilir).</li>
+          <li>🛣️ <b>Yol kapma:</b> Ortaya oyuncu sayısından bir fazla yol kartı gelir (resimlerinde yolun şekli var): düz, viraj, S viraj, zikzak, U dönüşlü firkete, yokuş, yükselen S, alçalan viraj, kıvrıla kıvrıla tırmanan dağ yolu, eski yolun üstünden geçen sarmal, tepe, deve hörgücü, tümsekli yol, engebeli viraj, dalgalı yol, atlama rampası, dar köprü, kasis ve nadiren ortası delik yol (bütün oyunda en fazla 2 kez). Sıra yok: herkes aynı anda kapar, kim önce tıklarsa kart onundur. Herkesin faresi ekranda görünür.</li>
+          <li>🪤 <b>Tuzak kapma:</b> Sonra aynı şekilde bir tuzak ya da fayda kartı kapılır.</li>
+          <li>🏗️ <b>Yol ekleme:</b> Herkes kendi yolunu pistin ucuna kendisi ekler: istersen ↔ ile ters çevir, sonra ✔ Yola ekle. Kim önce eklerse pist onun yoluyla devam eder. Bitiş her turda yeni uca taşınır. Bir yol eskisinin üstüne denk gelirse kendiliğinden yukarı kaldırılır. Bazı yollarda yanlarda korkuluk vardır, bazılarında yer yer, bazılarında hiç yok.</li>
+          <li>🧩 <b>Tuzak koyma:</b> Herkes aynı anda tuzağını yolun istediği yerine koyar. Bilgisayar: fareyle gez, <b>tıkla</b> koy, <b>R</b> tuzağı çevir. Telefon: dokunup yer seç, ✔ koy.</li>
+          <li>🎥 <b>Kamera:</b> Yarış dışında haritayı her yönden görebilirsin: sol tuşla sürükle döndür (360°), sağ tuşla sürükle kaydır, tekerlek yakınlaş. Telefonda tek parmak döndürür, iki parmak kaydırır ve yakınlaştırır.</li>
+          <li>🏁 <b>Yarış:</b> Kamera arabanın arkasında. <b>W/↑</b> gaz, <b>S/↓</b> fren/geri, <b>A D / ← →</b> direksiyon, <b>Boşluk</b> basılı tut: nitro (sağdaki gösterge azalır, bırakınca kalanı sonraya kalır; Nitro kartı depoyu büyütür), <b>R</b> takılınca kurtar. Yoldan düşersen az geriden devam edersin. Bitirince diğerlerini izlersin: ◀ ▶ (Q / E) oyuncu değiştir, 🎥 (F) serbest bakış.</li>
+          <li>🏆 Puan: 1. olan +3, 2. +2, bitiren herkes +1. Kimse bitiremezse sonraki tuzak seçiminde mutlaka Söküm ya da Bomba çıkar.</li>
+          <li>🪤 <b>Tuzaklar:</b> 🧱 beton bariyer, 🌀 dönen kol, 🔨 yıkım güllesi, 🟧 kayan blok, 🗜️ ezici pres (inip kalkar, zamanla geç), 🌬️ rüzgâr makinesi (kenara üfler), 🛢️ yağ, 🟫 çamur, 🧊 buz pisti, 📍 çivi şeridi (lastik patlar), 💥 mayın, 🦘 zıplatıcı, 🪤 ayı kapanı (1,5 sn tutar), 🔀 ters direksiyon, 🛸 UFO ışını (25 metre geri götürür).</li>
+          <li>🛟 <b>Fayda:</b> ⏩ hız şeridi, 🚧 çelik korkuluk (düşmeni önler), 🔧 söküm (bir tuzağı söker), 💣 bomba (çevresini temizler), 🛹 mini rampa (üstünden uç), 🛡️ kalkan, 🔥 nitro, 🚀 roket kalkış ve 👻 hayalet araba (sonraki yarış için sana güç).</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <!-- Bekleme odası -->
+  <section id="lobi" class="ekran gizli">
+    <div class="kart">
+      <h2 id="lobiBaslik">Bekleme odası</h2>
+      <div id="odaBilgi" class="kodKutu">Oda kodu: <b id="lobiKod">-----</b> <button id="kodKopyalaBtn" class="kucuk">Kopyala</button></div>
+      <ul id="lobiListe"></ul>
+      <button id="botEkleBtn" class="kucuk">➕ Bot ekle</button>
+      <div id="ayarlar">
+        <label>🗺️ Ortam <select id="ayHarita"><option value="vadi">🌲 Yeşil Vadi</option><option value="kanyon">🏜️ Çöl Kanyonu</option></select></label>
+        <label>🏆 Oyun nasıl bitsin? <select id="ayBitis"><option value="puan">Puana ilk ulaşan kazanır</option><option value="tur">Belli sayıda tur oynanır</option></select></label>
+        <label id="satirHedef">🎯 Hedef puan <select id="ayHedef"><option value="5">5</option><option value="8">8</option><option value="10">10</option><option value="15">15</option><option value="20">20</option></select></label>
+        <label id="satirTur">🔁 Tur sayısı <select id="ayTur"><option value="3">3</option><option value="5">5</option><option value="7">7</option><option value="10">10</option><option value="15">15</option></select></label>
+        <label>🧩 Yerleştirme süresi <select id="ayYerlestir"><option value="20">20 sn</option><option value="30">30 sn</option><option value="45">45 sn</option></select></label>
+        <label>⏱️ Yarış süresi <select id="aySure"><option value="45">En az 45 sn</option><option value="60">En az 1 dk</option><option value="90">En az 1.5 dk</option></select></label>
+        <label id="satirZorluk">🤖 Bot zorluğu <select id="ayZorluk"><option value="kolay">Kolay</option><option value="orta">Orta</option><option value="zor">Zor</option></select></label>
+      </div>
+      <fieldset id="kurallar">
+        <legend>🪤 Hangi tuzaklar çıksın?</legend>
+        <label><input type="checkbox" data-kat="engel"> 🧱 Engeller</label>
+        <label><input type="checkbox" data-kat="kaygan"> 🛢️ Kaygan ve yapışkan</label>
+        <label><input type="checkbox" data-kat="patlar"> 🧨 Patlayan ve fırlatan</label>
+        <label><input type="checkbox" data-kat="fayda"> 🛟 Fayda (hız şeridi, korkuluk, söküm, bomba, kalkan, nitro)</label>
+      </fieldset>
+      <p id="ayarOzet" class="durum"></p>
+      <div class="satir" id="lobiSatir">
+        <button id="lobiMikBtn">🎤 Mikrofon kapalı</button>
+        <button id="lobiCikBtn">🚪 Çık</button>
+      </div>
+      <button id="baslaBtn" class="ana">🏁 Oyunu başlat</button>
+      <p id="lobiDurum" class="durum"></p>
+      <p id="surumYazi" class="surum"></p>
+    </div>
+  </section>
+
+  <!-- Oyun ekranı -->
+  <div id="hud" class="gizli">
+    <div id="ustSol"><ol id="puanTablo"></ol></div>
+    <div id="ustOrta"><div id="fazYazi"></div><div id="sayac"></div></div>
+    <div id="ustSag">
+      <button id="mikBtn" title="Mikrofon (M)">🎤</button>
+      <button id="sesBtn" title="Oyun sesi">🔊</button>
+      <button id="cikBtn" title="Oyundan çık">🚪</button>
+    </div>
+    <div id="akis"></div>
+    <div id="buyukYazi"></div>
+    <div id="izlePanel" class="gizli"><button id="izleOnceBtn">◀</button><span id="izleAd"></span><button id="izleSonraBtn">▶</button><button id="izleSerbestBtn">🎥 Serbest bakış</button></div>
+    <div id="nitroGosterge" class="gizli"><span>🔥</span><div id="nitroKap"><div id="nitroDolu"></div></div><small>NİTRO</small></div>
+    <div id="yarisBilgi" class="gizli"><div id="siraYazi"></div><div id="gucYazi"></div><div id="hizYazi"></div></div>
+    <div id="ipucu"></div>
+    <!-- Kart seçme -->
+    <div id="kartPanel" class="gizli"><div id="kartBaslik"></div><div id="kartlar"></div></div>
+    <!-- Yol koyma -->
+    <div id="yolPanel" class="gizli">
+      <img id="yolResim" alt="">
+      <div id="yolDurum"></div>
+      <div class="satir"><button id="yolCevirBtn">↔ Ters çevir</button><button id="yolEkleBtn" class="ana">✔ Yola ekle</button></div>
+    </div>
+    <!-- Yerleştirme -->
+    <div id="yerlestirPanel" class="gizli">
+      <div id="elimde"></div>
+      <div class="satir"><button id="uzakBtn" class="kucuk">➖</button><button id="yakinBtn" class="kucuk">➕</button><button id="donBtn" class="dokunmatik">↻ Döndür</button><button id="koyBtn" class="ana dokunmatik">✔ Koy</button></div>
+    </div>
+    <!-- Telefonda sürüş -->
+    <div id="suruSol" class="dokunmatik surus"><button data-t="sol">◀</button><button data-t="sag">▶</button></div>
+    <div id="joystick" class="dokunmatik gizli2"><div id="joyTop"></div></div>
+    <div id="suruSag" class="dokunmatik surus"><button data-t="nitro" id="nitroBtn">🔥</button><button data-t="fren">⬇</button><button data-t="gaz" class="buyuk">⬆</button></div>
+    <button id="kurtarBtn" class="dokunmatik surus" data-t="kurtar">↺</button>
+  </div>
+
+  <!-- Tur sonu -->
+  <section id="turSonu" class="ekran saydam gizli">
+    <div class="kart">
+      <div id="turSonuBaslik" class="baslik kucukBaslik">TUR BİTTİ</div>
+      <table id="turTablo"></table>
+      <p id="turSonuAlt" class="durum"></p>
+    </div>
+  </section>
+
+  <!-- Oyun sonu -->
+  <section id="sonuc" class="ekran saydam gizli">
+    <div class="kart">
+      <div id="sonucBaslik" class="baslik kucukBaslik">KAZANDIN!</div>
+      <ol id="sonucSira" class="sira"></ol>
+      <div class="satir">
+        <button id="lobiyeBtn">↩ Bekleme odası</button>
+        <button id="tekrarBtn" class="ana">🔁 Tekrar oyna</button>
+      </div>
+      <p id="sonucBekle" class="durum">Oda sahibi yeni oyunu başlatacak…</p>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="dunya.js"></script>
+  <script src="motor.js"></script>
+  <script src="sahne.js"></script>
+  <script src="ag.js"></script>
+  <script src="ses.js"></script>
+  <script src="oyun.js"></script>
+  <script>
+    // iPhone sayfayı kendi kendine büyütmesin (iki parmak / çift dokunma)
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+    document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    document.addEventListener('dblclick', e => e.preventDefault());
+    (function () {
+      const m = document.querySelector('meta[name=viewport]');
+      const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (!m || !ios) return;
+      const asil = m.getAttribute('content');
+      function sifirla() {
+        m.setAttribute('content', 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
+        setTimeout(() => m.setAttribute('content', asil), 400);
+      }
+      document.addEventListener('focusout', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) setTimeout(sifirla, 50); });
+      window.addEventListener('orientationchange', () => setTimeout(sifirla, 300));
+      if (window.visualViewport) visualViewport.addEventListener('resize', () => {
+        const odak = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+        if (!odak && visualViewport.scale > 1.01) sifirla();
+      });
+    })();
+    // YEDEK KOPYA: gerçekçi görünümden önceki son sürüm (17). Servis çalışanı bilerek yok.
+  </script>
+</body>
+</html>
