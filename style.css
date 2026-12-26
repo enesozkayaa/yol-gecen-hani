@@ -185,6 +185,7 @@ body.dokun #ipucu.surus { display: none; }
 #nitroDolu { position: absolute; left: 5px; right: 5px; bottom: 5px; height: calc(100% - 10px); max-height: calc(100% - 10px); border-radius: 8px 8px 3px 3px; background: linear-gradient(90deg, #0f7fd8, #6fd2ff 40%, #0f7fd8); transition: height .08s linear; }
 #nitroGosterge.yaniyor #nitroKap { box-shadow: inset 0 0 0 2.5px #bfeaff, 0 0 24px #35a8ff; } #nitroGosterge.yaniyor #nitroDolu { background: linear-gradient(90deg, #ff8a1e, #ffe28a 40%, #ff8a1e); }
 #nitroGosterge.bos { opacity: .5; }
+#nitroGosterge kbd { font: 800 11.5px/1 Overpass, sans-serif; color: #15191c; background: #eef1f2; border-radius: 4px; padding: 5px 6px 2px; box-shadow: 0 2px 0 #98a1a6, 0 3px 8px #0009; } body.dokun #nitroGosterge kbd { display: none; }
 #izlePanel { position: absolute; left: 50%; bottom: calc(var(--sa) + 40px); transform: translateX(-50%); display: flex; gap: 8px; align-items: center; background: var(--cam); border-radius: 12px; padding: 7px; pointer-events: auto; white-space: nowrap; }
 #izlePanel > span { min-width: 130px; display: grid; justify-items: center; font-weight: 800; font-size: 17px; }
 #tekrarYazi { position: absolute; right: var(--sd); top: calc(var(--su) + 60px); display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 19px; background: var(--cam); border-radius: 8px; padding: 10px 14px 7px; }
@@ -210,12 +211,16 @@ body.dokun #ipucu.surus { display: none; }
 body.dokun .dokunmatik { display: flex !important; justify-content: center; }
 body.dokun .surus.gizli2, body.dokun #joystick.gizli2 { display: none !important; }
 #suruSol, #suruSag { position: absolute; bottom: var(--sa); gap: 12px; align-items: flex-end; }
-#suruSol { left: var(--sg); } #suruSag { right: var(--sd); }
-.surus button, #kurtarBtn { width: 74px; height: 74px; border-radius: 50%; padding: 0; font-size: 28px; background: var(--cam); color: #fff; box-shadow: inset 0 0 0 2px #fff7; touch-action: none; }
-.surus button.buyuk { width: 94px; height: 94px; font-size: 38px; background: #00693ccc; }
+#suruSol { left: var(--sg); } #suruSag { right: var(--sd); } body { --kb: 74px; --bb: 94px; }
+/* gaz köşede, çevresinde: solunda fren, üstünde nitro, çaprazında el freni; hepsi tek başparmakla */
+#suruSag { width: calc(var(--bb) + var(--kb) + 10px); height: calc(var(--bb) + var(--kb) + 10px); } #suruSag button { position: absolute; right: 0; bottom: 0; }
+#suruSag [data-t="fren"] { right: calc(var(--bb) + 10px); bottom: calc((var(--bb) - var(--kb)) / 2); } #suruSag #nitroBtn { right: calc((var(--bb) - var(--kb)) / 2); bottom: calc(var(--bb) + 10px); } #suruSag #elBtn { right: calc(var(--bb) + 4px); bottom: calc(var(--bb) + 4px); }
+.surus button, #kurtarBtn { width: var(--kb); height: var(--kb); border-radius: 50%; padding: 0; font-size: 28px; background: var(--cam); color: #fff; box-shadow: inset 0 0 0 2px #fff7; touch-action: none; }
+.surus button.buyuk { width: var(--bb); height: var(--bb); font-size: 38px; background: #00693ccc; }
 .surus button.basili { background: #f6c400d9; color: #101214; }
 #kurtarBtn { position: absolute; left: var(--sg); bottom: calc(var(--sa) + 92px); width: 50px; height: 50px; font-size: 22px; align-items: center; }
 #nitroBtn.bos { opacity: .35; }
+#elBtn { display: grid; place-items: center; } #elBtn svg { width: 66%; height: 66%; } #elBtn.basili { background: #d6301fe6; color: #fff; }
 #joystick { position: absolute; left: var(--sg); bottom: var(--sa); width: 124px; height: 124px; border-radius: 50%; background: #0007; box-shadow: inset 0 0 0 2px #fff6; pointer-events: auto; touch-action: none; align-items: center; justify-content: center; }
 #joyTop { width: 54px; height: 54px; border-radius: 50%; background: #f5f7f6d0; box-shadow: 0 2px 8px #0008; }
 body.dokun #yarisBilgi { bottom: auto; top: calc(var(--su) + 56px); right: var(--sd); left: auto; flex-direction: column-reverse; gap: 8px; }
@@ -231,21 +236,21 @@ body.dokun #akis { right: auto; left: 50%; transform: translateX(-50%); top: cal
   #puanTablo li { font-size: 12px; } #puanTablo .plk { max-width: 26vw; } #puanTablo b { font-size: 14px; } #puanTablo small { display: none; }
   #ustSag { flex-direction: column; } #ustSag button { font-size: 16px; padding: 8px 8px 6px; }
   body.dokun #yarisBilgi { right: calc(var(--sd) + 48px); top: calc(var(--su) + 118px); } #tekrarYazi { font-size: 15px; top: calc(var(--su) + 56px); right: auto; left: var(--sg); }
-  body.dokun #gosterge { bottom: calc(var(--sa) + 104px); }
+  body.dokun #gosterge { left: var(--sg); transform: none; bottom: calc(var(--sa) + var(--kb) + 14px); } #kurtarBtn { bottom: calc(var(--sa) + var(--kb) + 148px); }      /* solda okların üstünde saat, onun üstünde kurtar; sağ taraf dört düğmenin */
   #izlePanel { bottom: calc(var(--sa) + 8px); } #izlePanel > span { min-width: 84px; font-size: 14px; } #izlePanel button { padding: 10px 9px 8px; font-size: 14px; }
   body.dokun #yerlestirPanel { bottom: var(--sa); } body.dokun #ipucu { display: none; }
 }
-@media (max-width: 480px) {      /* dik telefon: nitro düğmesi gazın üstüne çıkar, oklarla çakışmaz */
-  .surus button { width: 68px; height: 68px; } .surus button.buyuk { width: 90px; height: 90px; } #nitroBtn { position: absolute; right: 11px; bottom: 104px; }
-}
+@media (max-width: 480px) { body { --kb: 68px; --bb: 90px; } }      /* dik telefon */
 @media (max-height: 500px) {
   .direkli { align-content: start; width: min(560px, 100%); } .baslikLevha .yonOk { height: 58px; } .baslikYazi { font-size: 34px; }
   #kartPanel { padding-top: 60px; gap: 8px; } .pk { width: clamp(84px, 15vw, 140px); } #kartBaslik { font-size: 17px; padding: 13px 18px 9px; } #kartlar { gap: 10px; }
   #yolPanel { width: min(190px, 30vw); padding: 7px; } #yolDurum { font-size: 13px; } #yolPanel button { font-size: 13px; }
   #yerlestirPanel { width: min(360px, 60vw); gap: 5px; bottom: var(--sa); } #elimde { font-size: 14px; padding: 5px 10px 3px; } #elimde img { width: 44px; height: 44px; } #yerlestirPanel button { padding: 9px 10px 7px; font-size: 15px; }
   body.dokun #ipucu { display: none; } #fazYazi { font-size: 15px; padding: 10px 14px 6px; } #sayac { font-size: 24px; }
-  .surus button { width: 64px; height: 64px; } .surus button.buyuk { width: 80px; height: 80px; } #izlePanel { bottom: var(--sa); }
+  body { --kb: 64px; --bb: 80px; } #izlePanel { bottom: var(--sa); }
   .sonucLevha { padding: 16px 20px 10px; gap: 6px; } .sonucLevha h2 { font-size: 24px; } #turTablo, #turTablo .plk { font-size: 14px; } #turTablo td { padding: 4px 6px 1px 0; } #turTablo td.top { font-size: 16px; } #sonucSira { font-size: 15px; gap: 4px; } #sonucSira li:first-child { font-size: 18px; }
-  body.dokun #harita { width: 86px; height: 86px; } body.dokun #siraYazi { font-size: 36px; } body.dokun #hizSaati { width: 96px; height: 96px; } body.dokun #nitroKap { height: 74px; }
+  #ustSag { flex-direction: row; } body.dokun #gosterge { left: 50%; transform: translateX(-50%); bottom: max(4px, env(safe-area-inset-bottom)); } #kurtarBtn { bottom: calc(var(--sa) + 80px); }
+  body.dokun #yarisBilgi { flex-direction: row-reverse; align-items: flex-start; right: var(--sd); top: calc(var(--su) + 52px); }      /* sıra haritanın solunda: altına dört sürüş düğmesi sığar */
+  body.dokun #harita { width: 86px; height: 86px; } body.dokun #siraYazi { font-size: 36px; margin-top: 8px; } body.dokun #hizSaati { width: 96px; height: 96px; } body.dokun #nitroKap { height: 74px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }

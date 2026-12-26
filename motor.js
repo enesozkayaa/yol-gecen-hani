@@ -279,7 +279,7 @@ const Motor = (() => {
 
   // Arabanın ağdan giden hâli: [x, y, z, q×4 (binde), bayraklar, vx, vy, vz, ci, direksiyon (yüzde), hasar]
   const bayrak = a => (a.havada ? 1 : 0) | (a.dus ? 2 : 0) | (a.bitti ? 4 : 0) | (a.turboT > 0 ? 8 : 0) | (a.kayiyor > 0.3 ? 16 : 0) | (a.kalkan > 0 ? 32 : 0) | (a.yerde === 'bal' ? 64 : 0) | (a.hayalet ? 128 : 0)
-    | (a.fren || a.patinaj < 0 ? 256 : 0) | (a.patlakT > 0 ? 512 : 0) | (a.ezik ? 1024 : 0) | (a.ufoKal ? 2048 : 0) | (a.patinaj > 0 ? 4096 : 0) | (a.korna ? 8192 : 0) | (a.nitroYaniyor ? 16384 : 0);
+    | (a.fren || a.patinaj < 0 && !a.elCek ? 256 : 0) | (a.patlakT > 0 ? 512 : 0) | (a.ezik ? 1024 : 0) | (a.ufoKal ? 2048 : 0) | (a.patinaj > 0 ? 4096 : 0) | (a.korna ? 8192 : 0) | (a.nitroYaniyor ? 16384 : 0) | (a.elCek ? 32768 : 0);
   function arabaPaket(a) {
     const q = a.q, y = (x, n) => +(+x || 0).toFixed(n);
     return [y(a.x, 2), y(a.y, 2), y(a.z, 2), Math.round(q[0] * 1000), Math.round(q[1] * 1000), Math.round(q[2] * 1000), Math.round(q[3] * 1000), bayrak(a), y(a.vx, 1), y(a.vy, 1), y(a.vz, 1), a.ci, Math.round((a.direk || 0) * 100), Math.round(a.hasar || 0)];
@@ -291,7 +291,7 @@ const Motor = (() => {
     const fx = 1 - 2 * (q[1] * q[1] + q[2] * q[2]), fz = 2 * (q[0] * q[2] - q[3] * q[1]);
     return { x, y, z, q, a: Math.atan2(fz, fx), vx: vx || 0, vy: vy || 0, vz: vz || 0, ci: Math.max(0, ci | 0), direk: (dr || 0) / 100, hasar: hs || 0, bayrak: b | 0,
       havada: !!(b & 1), dus: b & 2 ? 1 : 0, bitti: !!(b & 4), turboT: b & 8 ? 1 : 0, kayiyor: b & 16 ? 1 : 0, kalkan: b & 32 ? 1 : 0, yerde: b & 64 ? 'bal' : 'yol', hayalet: b & 128 ? 1 : 0,
-      fren: b & 256 ? 1 : 0, patlakT: b & 512 ? 1 : 0, ezik: b & 1024 ? 1 : 0, ufo: b & 2048 ? 1 : 0, patinaj: b & 4096 ? 1 : 0, korna: b & 8192 ? 1 : 0, nitroYaniyor: !!(b & 16384) };
+      fren: b & 256 ? 1 : 0, patlakT: b & 512 ? 1 : 0, ezik: b & 1024 ? 1 : 0, ufo: b & 2048 ? 1 : 0, patinaj: b & 4096 ? 1 : b & 32768 && Math.hypot(vx || 0, vz || 0) > 1.2 ? -1 : 0, korna: b & 8192 ? 1 : 0, nitroYaniyor: !!(b & 16384), elCek: b & 32768 ? 1 : 0 };
   }
   // Çarpma olaylarının ağ hâli (hasar ve efekt herkeste aynı görünsün)
   const VURUS = { carpti: 1, vurdu: 2, ezildi: 3, patladi: 4, isirildi: 5, cakildi: 6, dogdu: 7, patlak: 8, yay: 9, ufo: 10, ufoKaldir: 11, indi: 12, kalkan: 13, toparlan: 14, ters: 15 };

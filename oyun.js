@@ -5,7 +5,7 @@
 // =============================================================
 
 const Oyun = (() => {
-  const SURUM = 19;   // sw.js ONBELLEK numarasıyla aynı tut; oyuncular farklı sürümdeyse uyarı çıkar
+  const SURUM = 20;   // sw.js ONBELLEK numarasıyla aynı tut; oyuncular farklı sürümdeyse uyarı çıkar
   const $ = id => document.getElementById(id);
   const T_ = Dunya.TURLER, K_ = Dunya.KATLAR;
   const dokun = matchMedia('(pointer: coarse)').matches;
@@ -692,7 +692,7 @@ const Oyun = (() => {
     }
     tus.add(k);
   });
-  addEventListener('keyup', e => tus.delete(e.key.toLowerCase()));
+  addEventListener('keyup', e => { tus.delete(e.key.toLowerCase()); if (O && e.key === ' ' && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault(); });      // boşluk (el freni) son tıklanan düğmeye basmasın
   addEventListener('blur', () => { tus.clear(); dokunTus.clear(); });
   document.querySelectorAll('[data-t]').forEach(b => {
     const t = b.dataset.t;
@@ -708,15 +708,15 @@ const Oyun = (() => {
   }
   function surusGoster(v) { document.querySelectorAll('.surus').forEach(e => { if (e.id !== 'ipucu') e.classList.toggle('gizli2', !v); }); }
   surusGoster(false);
-  // Oyun kolu: sol çubuk direksiyon, tetikler gaz ve fren, A nitro, B kurtar, X korna, Y kamera
-  const kol = { don: 0, gaz: 0, nitro: false, korna: false, onceB: false, onceY: false, var_: null };
+  // Oyun kolu: sol çubuk direksiyon, tetikler gaz ve fren, omuz düğmeleri (LB, RB) el freni, A nitro, B kurtar, X korna, Y kamera
+  const kol = { don: 0, gaz: 0, nitro: false, el: false, korna: false, onceB: false, onceY: false, var_: null };
   function kolOku() {
     let g = null; try { g = [...(navigator.getGamepads?.() || [])].find(x => x && x.connected && x.buttons.length > 7); } catch (e) { }
-    kol.var_ = g; if (!g) { kol.don = kol.gaz = 0; kol.nitro = kol.korna = false; return; }
+    kol.var_ = g; if (!g) { kol.don = kol.gaz = 0; kol.nitro = kol.el = kol.korna = false; return; }
     const x = g.axes[0] || 0, b = i => g.buttons[i]?.value || 0;
     kol.don = Math.abs(x) < 0.12 ? 0 : Math.sign(x) * ((Math.abs(x) - 0.12) / 0.88) ** 1.3;
     kol.gaz = b(7) - b(6); if (Math.abs(kol.gaz) < 0.06) kol.gaz = 0;
-    kol.nitro = b(0) > 0.5; kol.korna = b(2) > 0.5;
+    kol.nitro = b(0) > 0.5; kol.el = b(4) > 0.5 || b(5) > 0.5; kol.korna = b(2) > 0.5;
     const B = b(1) > 0.5, Y = b(3) > 0.5; if (B && !kol.onceB) kurtarBasildi = true; if (Y && !kol.onceY) kameraDegis(); kol.onceB = B; kol.onceY = Y;
   }
   function titret(g) {
@@ -728,10 +728,11 @@ const Oyun = (() => {
     let gaz = (v('w') || v('arrowup') || dokunTus.has('gaz')) ? 1 : 0;
     if (v('s') || v('arrowdown') || dokunTus.has('fren')) gaz = -1;
     let don = ((v('d') || v('arrowright') || dokunTus.has('sag')) ? 1 : 0) - ((v('a') || v('arrowleft') || dokunTus.has('sol')) ? 1 : 0);
-    const turbo = v(' ') || dokunTus.has('nitro') || kol.nitro;   // basılı tuttukça nitro yanar
+    const turbo = v('shift') || v('e') || dokunTus.has('nitro') || kol.nitro;   // basılı tuttukça nitro yanar
+    const el = v(' ') || dokunTus.has('el') || kol.el;                          // el freni: basılı tuttukça çekili
     if (!gaz) gaz = kol.gaz; if (!don) don = kol.don;
     if (otopilot && O?.ben) return Dunya.botGirdi(otopilot.bot ||= { a: O.ben, no: 0, hata: 0.04 }, O.d, O.yarisT, 1 / 60);
-    return { gaz, don, turbo };
+    return { gaz, don, turbo, el };
   }
 
   // ---------- Yarış ----------
@@ -760,8 +761,9 @@ const Oyun = (() => {
     fazYaz(`${O.tur}. yarış`, 'yesil');
     $('yarisBilgi').classList.remove('gizli'); $('gosterge').classList.toggle('gizli', !O.ben); Hud.sifirla();
     surusGoster(!!O.ben);
-    $('ipucu').textContent = O.ben && !dokun ? 'W: gaz. S: fren. A ve D: direksiyon. Boşluk: nitro. C: kamera. H: korna. R: kurtar.' : '';
+    $('ipucu').textContent = O.ben && !dokun ? 'W: gaz. S: fren. A ve D: direksiyon. Boşluk: el freni. Shift: nitro. C: kamera. H: korna. R: kurtar.' : '';
     $('ipucu').classList.add('surus'); setTimeout(() => { if (O?.faz === 'yaris' && !O.izle) $('ipucu').textContent = ''; }, 9000);
+    if (O.ben && !dokun && O.tur === 1) akis('Boşluk: el freni. Shift: nitro.', 'iyi');
     if (O.ben) { Ses.motorBaslat(); nitroCiz(O.ben); }
   }
   // Evden gelen araba hâlleri: saatiyle birlikte sıraya konur, ekranda çok az geriden ve yumuşak gösterilir
@@ -857,7 +859,7 @@ const Oyun = (() => {
       gosteriKare(a, dt);
       if (t - O.sonGonder > (mod === 'yerel' ? 1 / 30 : 1 / 15) - 0.004) { O.sonGonder = t; eve({ tip: 'ben', d: Motor.arabaPaket(a) }); }
       const hiz = Math.hypot(a.vx, a.vz);
-      if (!a.bitti) Ses.motorAyarla(a.havada ? hiz * 1.3 : hiz, g.gaz, a.turboT > 0);
+      if (!a.bitti) Ses.motorAyarla(a.havada ? hiz * 1.3 : hiz, g.gaz, a.turboT > 0, !!a.elCek);
       nitroCiz(a);
     } else if (a) { kurtarBasildi = false; Ses.motorAyarla(0, girdiAl().gaz, false); }
     // diğerleri: iki hâl arasını doldur, olaylarını tam o anda göster
@@ -881,8 +883,8 @@ const Oyun = (() => {
     O.parcalar.forEach(p => { if (p.tur === 'mayin' || p.tur === 'kapan') Sahne.mayinDurum(p.id, (O.d.mayinKapali.get(p.id) ?? -1) > t); });
     // sesler: önümdeki arabanın lastiği ve rüzgârı; ötekilerin motoru
     const on = O.izle ? (O.izle.mod === 'oyuncu' ? O.arabalar.get(O.izle.no) : null) : benC, os = on?.s;
-    Ses.surus(os && t >= 0 && !(os.dus > 0) ? { hiz: Math.hypot(os.vx, os.vz), kayma: os.havada ? 0 : Math.max(+os.kayiyor || 0, os.patinaj ? 0.45 : 0), surtun: on.surtG, hava: os.havada, nitro: os.nitroYaniyor || os.turboT > 0 } : null);
-    Ses.digerleri([...O.arabalar.values()].filter(c => c !== benC && !(c.s.dus > 0)).map(c => ({ no: c.no, x: c.s.x, y: c.s.y, z: c.s.z, vx: c.s.vx || 0, vz: c.s.vz || 0, gaz: !c.s.fren && !c.s.bitti, kayma: +c.s.kayiyor || 0, hava: c.s.havada })));
+    Ses.surus(os && t >= 0 && !(os.dus > 0) ? { hiz: Math.hypot(os.vx, os.vz), kayma: os.havada ? 0 : Math.max(+os.kayiyor || 0, os.patinaj ? (os.elCek ? 0.72 : 0.45) : 0), surtun: on.surtG, hava: os.havada, nitro: os.nitroYaniyor || os.turboT > 0 } : null);
+    Ses.digerleri([...O.arabalar.values()].filter(c => c !== benC && !(c.s.dus > 0)).map(c => ({ no: c.no, x: c.s.x, y: c.s.y, z: c.s.z, vx: c.s.vx || 0, vz: c.s.vz || 0, gaz: !c.s.fren && !c.s.elCek && !c.s.bitti, kayma: Math.max(+c.s.kayiyor || 0, c.s.elCek && c.s.patinaj ? 0.7 : 0), hava: c.s.havada })));
     if (!O.izle && t >= 0 && (!a || (O.bitirmeT != null && t - O.bitirmeT > 2.8))) izlemeyeBasla();
     O.siraT -= dt; O.haritaT -= dt;
     if (O.siraT <= 0) { O.siraT = 0.2; siraCiz(); }
@@ -890,7 +892,7 @@ const Oyun = (() => {
       O.haritaT = 0.04; const m = on || benC || O.arabalar.values().next().value;
       if (m) Hud.harita(O.d, [...O.arabalar.values()].map(c => ({ no: c.no, x: c.s.x, z: c.s.z, a: c.s.a, ci: c.ci, renk: renkHex(O.oyuncular[c.no].renk), bitti: O.bitenler.includes(c.no) })), { x: m.s.x, z: m.s.z, a: m.s.a, ci: m.ci }, m.no);
     }
-    if (a && !a.bitti) Hud.hiz(Math.hypot(a.vx, a.vz) * 5.9, O.bolge, dt, a.turboT > 0);
+    if (a && !a.bitti) Hud.hiz(Math.hypot(a.vx, a.vz) * 5.9, O.bolge, dt, a.turboT > 0, !!a.elCek);
     const kalan = Math.max(0, (O.yarisSon ?? 0) - Math.max(0, t));
     $('sayac').textContent = t < 0 ? '' : `${Math.floor(kalan / 60)}:${String(Math.floor(kalan % 60)).padStart(2, '0')}`;
     $('sayac').classList.toggle('az', t >= 0 && kalan < 10);
@@ -959,7 +961,7 @@ const Oyun = (() => {
   $('izleSonraBtn').onclick = () => izleDegistir(1);
   $('izleSerbestBtn').onclick = () => izleSerbest(O?.izle?.mod !== 'serbest');
   addEventListener('keydown', e => {
-    if (!O?.izle || O.faz !== 'yaris' || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey) return;
+    if (!O?.izle || O.faz !== 'yaris' || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.repeat) return;
     const k = e.key.toLowerCase();
     if (k === 'q') izleDegistir(-1); else if (k === 'e') izleDegistir(1); else if (k === 'f') izleSerbest(O.izle.mod !== 'serbest');
   });

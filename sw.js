@@ -3,7 +3,7 @@
 // Oyunu güncelleyip yüklerken ONBELLEK numarasını 1 artır (oyun.js SURUM ile aynı).
 // =============================================================
 
-const ONBELLEK = 'yol-gecen-hani-v19';
+const ONBELLEK = 'yol-gecen-hani-v20';
 const DOSYALAR = [
   './', 'index.html', 'style.css', 'dunya.js', 'motor.js', 'gorsel.js', 'doku.js', 'gok.js', 'sekil.js', 'efekt.js', 'ortam.js',
   'yol3b.js', 'araba3b.js', 'tuzak3b.js', 'sahne.js', 'ag.js', 'ses.js', 'olay.js', 'hud.js', 'tekrar.js', 'vitrin.js', 'oyun.js',

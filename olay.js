@@ -31,6 +31,8 @@ const Olay = (() => {
       case 'ufo': Ses.portal(p); Efekt.parilti(s.x, s.y + 0.6, s.z, 0x6affc8, 26, { yay: 1.8 }); break;
       case 'kalkan': Ses.kalkan(p); Efekt.parilti(s.x, s.y + 0.8, s.z, 0x5ac8ff, 34, { yay: 1.9, guc: 1.3 }); sars(0.25); break;
       case 'nitro': Ses.nitro(p); break;
+      case 'elFreni': if (kendi) Ses.kolCek(); break;
+      case 'elBirak': if (kendi) Ses.kolBirak(); break;
       case 'roket': Ses.nitro(p); sars(0.4); break;
       case 'turbo': if (kendi) Ses.turbo(); break;
       case 'ruzgar': if (kendi) Ses.turbo(); break;
@@ -42,7 +44,7 @@ const Olay = (() => {
   function ara(A, B, t, s) {
     const h = Math.max(1e-4, B.t - A.t), k = kis((t - A.t) / h, 0, 1), dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z;
     const enCok = (Math.max(Math.hypot(A.vx, A.vy, A.vz), Math.hypot(B.vx, B.vy, B.vz)) + 9) * h * 1.6 + 0.6, y = k < 0.5 ? A : B;
-    for (const a of ['bayrak', 'havada', 'dus', 'bitti', 'turboT', 'kayiyor', 'kalkan', 'yerde', 'hayalet', 'fren', 'patlakT', 'ezik', 'ufo', 'patinaj', 'korna', 'nitroYaniyor', 'ci']) s[a] = y[a];
+    for (const a of ['bayrak', 'havada', 'dus', 'bitti', 'turboT', 'kayiyor', 'kalkan', 'yerde', 'hayalet', 'fren', 'patlakT', 'ezik', 'ufo', 'patinaj', 'korna', 'nitroYaniyor', 'elCek', 'ci']) s[a] = y[a];
     s.hasar = B.hasar; s.direk = A.direk + (B.direk - A.direk) * k;
     if (dx * dx + dy * dy + dz * dz > enCok * enCok) { for (const a of ['x', 'y', 'z', 'a', 'vx', 'vy', 'vz']) s[a] = y[a]; s.q = y.q; return; }      // ışınlandı (yeniden doğdu, UFO bıraktı)
     const k2 = k * k, k3 = k2 * k, a = 2 * k3 - 3 * k2 + 1, b = k3 - 2 * k2 + k, c = 3 * k2 - 2 * k3, d = k3 - k2;

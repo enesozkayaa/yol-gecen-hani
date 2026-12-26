@@ -82,8 +82,8 @@ const Ses = (() => {
     motor = { P, o, alt, ritim, n, nf, ng, tu, tg, lp, ana2, devir: P.rolanti };
     motorAyarla(0, 0, false);
   }
-  // hiz: m/sn, gaz: -1..1
-  function motorAyarla(hiz, gaz, turbo) {
+  // hiz: m/sn, gaz: -1..1, bosta: el freni çekili, debriyaj basılı (motor tekerlere bağlı değil)
+  function motorAyarla(hiz, gaz, turbo, bosta = false) {
     if (!motor || !ctx) return;
     const P = motor.P, t = ctx.currentTime, k = Math.min(1.8, Math.abs(hiz) / 23);
     // vitesler: her viteste devir yükselir, vites atınca düşer
@@ -94,9 +94,10 @@ const Ses = (() => {
     if (v >= 5) hedef = P.rolanti + (P.kirmizi - P.rolanti) * Math.min(1, 0.5 + 0.4 * oran);
     if (gaz > 0 && k < 0.05) hedef = P.rolanti + (P.kirmizi - P.rolanti) * 0.35;   // dururken gaza basınca kükrer
     if (turbo) hedef = Math.min(P.kirmizi * 1.02, hedef + 600);
-    motor.devir += (hedef - motor.devir) * 0.35;
+    if (bosta) hedef = P.rolanti + (P.kirmizi - P.rolanti) * (gaz > 0 ? 0.80 : 0.10);      // gaza basılıysa boşta bağırır, değilse rölantiye düşer
+    motor.devir += (hedef - motor.devir) * (bosta ? 0.16 : 0.35);
     const ates = motor.devir / 60 * P.sil / 2;   // saniyedeki patlama sayısı
-    const yuk = gaz > 0 ? 1 : 0.35;
+    const yuk = gaz > 0 ? (bosta ? 0.65 : 1) : 0.35;
     motor.o.frequency.setTargetAtTime(ates, t, 0.04);
     motor.alt.frequency.setTargetAtTime(ates / 2, t, 0.04);
     motor.ritim.frequency.setTargetAtTime(ates, t, 0.04);
@@ -142,6 +143,9 @@ const Ses = (() => {
     }],
     lastikPat: [1.1, (y, s) => { gur(y, s, 0, 0.012, 1.5, 12000); tane(y, s, 0, 128, 0.03, 0.9, 0); gur(y, s, 0.012, 0.22, 0.4, 9000, 1500); cok(18, (a, b) => gur(y, s, 0.1 + a * 0.6, 0.012, 0.22 * (1 - a), 1400, 200)); }],
     kapan: [0.9, (y, s) => { gur(y, s, 0, 0.008, 1.2, 12000, 800); [[1, 0.09], [2.4, 0.07], [4.1, 0.05], [6.3, 0.03]].forEach(([k, t], i) => tane(y, s, 0, 520 * k, t, 0.6 / (1 + i))); cok(26, (a, b, c) => tane(y, s, 0.06 + a * 0.5, 1800 + b * 3800, 0.004 + c * 0.02, 0.16 * (1 - a))); }],
+    // el freni kolu: çekerken dişliden atlayan mandal (tırrrt), sonunda gerilen tel; bırakınca düğme ve yerine düşen kol
+    kolCek: [0.42, (y, s) => { for (let i = 0; i < 8; i++) { const t = 0.006 + i * 0.0175 + i * i * 0.0004, g = 0.55 + i * 0.06; tane(y, s, t, 3150 + i * 60, 0.0035, g, 0); tane(y, s, t, 1480, 0.006, g * 0.7, 0); tane(y, s, t + 0.001, 540, 0.008, g * 0.6, 0); gur(y, s, t, 0.0022, 0.8 * g, 14000, 1800); } tane(y, s, 0.165, 128, 0.030, 0.9, 0); gur(y, s, 0.02, 0.05, 0.10, 3200, 900, 0.03); tane(y, s, 0.168, 760, 0.035, 0.16); }],
+    kolBirak: [0.40, (y, s) => { gur(y, s, 0, 0.0025, 0.7, 12000, 1500); tane(y, s, 0, 2300, 0.004, 0.5, 0); tane(y, s, 0.055, 104, 0.036, 1, 0); tane(y, s, 0.055, 330, 0.020, 0.5, 0); gur(y, s, 0.055, 0.012, 0.9, 1600); tane(y, s, 0.058, 1240, 0.016, 0.14); tane(y, s, 0.088, 118, 0.022, 0.35, 0); }],
     pres: [1.6, (y, s) => { tane(y, s, 0, 47, 0.16, 1.1, 0); gur(y, s, 0, 0.05, 1, 900); [[1, 0.2], [2.3, 0.14], [3.9, 0.09]].forEach(([k, t], i) => tane(y, s, 0, 172 * k, t, 0.4 / (1 + i))); gur(y, s, 0.12, 0.3, 0.3, 9000, 2600, 0.05); }],
     firlat: [1.0, (y, s) => { gur(y, s, 0, 0.13, 1.1, 6500, 500); tane(y, s, 0, 96, 0.09, 0.8, 0); tane(y, s, 0.01, 410, 0.10, 0.3); tane(y, s, 0.01, 1130, 0.06, 0.18); cok(12, (a, b) => tane(y, s, 0.1 + a * 0.4, 900 + b * 2200, 0.02, 0.08)); }],
     su: [2.0, (y, s) => { gur(y, s, 0, 0.26, 1.1, 2600, 120, 0.012); tane(y, s, 0, 60, 0.08, 0.6, 0); cok(80, (a, b, c) => tane(y, s, 0.1 + a * 1.3, 380 + b * 1300, 0.008 + c * 0.03, 0.14 * (1 - a * 0.8))); }],
@@ -261,7 +265,7 @@ const Ses = (() => {
     dus() { gurultu(1.1, 0.16, 500, 'bandpass', 0, 0.8, 1700); },
     dogdu(p) { const k = p ? yerle(...p).g : 1; ton(600, 0.12, 'sine', 0.16 * k, 1200); ton(900, 0.15, 'triangle', 0.10 * k, 1800, 0.08); },
     kalkan(p) { const k = p ? yerle(...p).g : 1; [1200, 1600, 2000].forEach((f, i) => ton(f, 0.3, 'sine', 0.15 * k, null, i * 0.04)); cal('cinla', 0.35, p, 1.9); },
-    nitro(p) { cal('firlat', 0.55, p, 0.8); },
+    nitro(p) { cal('firlat', 0.55, p, 0.8); }, kolCek() { cal('kolCek', 0.42); }, kolBirak() { cal('kolBirak', 0.34); },
     lastik(p) { cal('lastikPat', 1.2, p); }, kapan(p) { cal('kapan', 1.2, p); }, cam(p, g = 1) { cal(rasgele('cam1', 'cam2'), 0.75 * g, p); },
     metal(p, g = 1) { cal(rasgele('metal1', 'metal3'), 0.3 * g, p, 1.5); }, pres(p) { cal('pres', 1, p); },
     yolOturdu(p) { cal('tasOturdu', 1.6, p); }, tuzakOturdu(p) { cal('tok', 1.3, p, 0.85); cal('cinla', 0.3, p, 0.7); }, sivi(p) { cal('su', 0.6, p, 0.7); },

@@ -623,7 +623,7 @@ const Dunya = (() => {
     const f = aciFark(a.a, P.a + Math.atan2(yn - v, Math.max(3.2, kal * 0.42))); return { kal, don: kal < 0.6 ? 0 : kis(f * 2.6, -1, 1), hiz: kal < 0.25 ? 0 : Math.min(13, Math.sqrt(15 * kal)) };
   }
 
-  // Bir adım. g = { gaz: -1..1, don: -1..1, turbo, kurtar }. t = yarış zamanı. ol: olay listesi
+  // Bir adım. g = { gaz: -1..1, don: -1..1, turbo, el (el freni), kurtar }. t = yarış zamanı. ol: olay listesi
   function adim(a, g, d, t, dt, ol = []) {
     if (g.kurtar && !a.bitti && !(a.dus > 0)) { yenidenDog(a, d); ol.push({ tip: 'dogdu' }); return ol; }
     if (a.bitti && !a.havada && !(a.dus > 0) && !a.topar && ((a.bittiT = (a.bittiT || 0) + dt) > 9 || parkSur(a, d).kal < 0.7) && Math.hypot(a.vx, a.vz) < 0.12 && Math.abs(a.wy) < 0.05 && a.yerdeki > 3) { a.vx = a.vz = 0; return ol; }
@@ -633,6 +633,8 @@ const Dunya = (() => {
   }
 
   const Z = { tutus: 1, ivme: 1, fren: 1, azami: 1, ruzgar: null };
+  // el freni: kolun çekilme ve bırakılma süresi (sn), arka ve ön lastiğin payı, en çok dönme hızı (radyan/sn) ve ivmesi, tekerin merkeze uzaklığı
+  const EL = { cek: 0.07, birak: 0.30, arka: 0.42, on: 0.46, don: 3.3, guc: 13, kol: 1.28 };
   function adimKucuk(a, g, d, t, dt, ol) {
     a.saat += dt;
     a.sersem -= dt; a.turboT -= dt; a.savrulT -= dt; a.taklaT -= dt;
@@ -641,6 +643,7 @@ const Dunya = (() => {
     if (a.ufoT > 0) a.ufoT -= dt;
     if (a.koruT > 0) a.koruT -= dt;   // kalkan az önce bir tuzağı yuttuysa aynı tuzak hemen tekrar işlemesin
     if (a.roket && t >= 0) { a.roket = 0; a.turboT = Math.max(a.turboT, 2.5); ol.push({ tip: 'roket' }); }
+    if (a.elCek && (a.ufoKal || a.topar)) { a.elCek = a.el = a.patinaj = 0; ol.push({ tip: 'elBirak' }); }      // araba havada taşınırken el freni bırakılır
     if (a.ufoKal) { ufoTasi(a, d, dt, ol); return; }
     if (a.topar) { toparla(a, d, dt, ol); return; }
     eksen(a);
@@ -693,6 +696,10 @@ const Dunya = (() => {
     let don = oto ? oto.don : kontrol ? (a.tersT > 0 ? -g.don : g.don) : 0;
     if (a.patlakT > 0 && kontrol) don += Math.sin(t * 9) * 0.28;
     { const f = don - a.direk, mk = (Math.abs(don) < Math.abs(a.direk) || don * a.direk < 0 ? 9 : 6.2) * dt; a.direk += kis(f, -mk, mk); }
+    // ---- el freni: çekince arka tekerler kilitlenir, bırakınca lastikler yola azar azar yeniden tutunur ----
+    const elCek = g.el && kontrol ? 1 : 0;
+    if (elCek !== (a.elCek || 0)) { a.elCek = elCek; if (elCek) a.elYon = (a.hizI || 0) < -0.5 ? -1 : 1; ol.push({ tip: elCek ? 'elFreni' : 'elBirak' }); }
+    a.el = kis((a.el || 0) + (elCek ? dt / EL.cek : -dt / EL.birak), 0, 1);
 
     a.kayiyor = 0; a.patinaj = 0;
     if (nT > 0) {
@@ -704,8 +711,8 @@ const Dunya = (() => {
       a.hizI = vf;
       const yuk = kis(Ntop / G, 0, 1.5), basma = nT >= 3 ? 1 : nT === 2 ? 0.8 : 0.45;
       const tut = 25 * Z.tutus * (0.32 + 0.68 * yuk) * basma * (a.bitti ? 1.4 : 1);
-      // nitro: basılı tuttukça depo azalır, bırakınca kalanı sonraya kalır
-      if (g.turbo && a.nitro > 0 && kontrol) { if (!a.nitroYaniyor) ol.push({ tip: 'nitro' }); a.nitroYaniyor = true; a.nitro = Math.max(0, a.nitro - dt); a.turboT = Math.max(a.turboT, 0.12); }
+      // nitro: basılı tuttukça depo azalır, bırakınca kalanı sonraya kalır (el freni çekiliyken yanmaz, boşa gitmez)
+      if (g.turbo && a.nitro > 0 && kontrol && !elCek) { if (!a.nitroYaniyor) ol.push({ tip: 'nitro' }); a.nitroYaniyor = true; a.nitro = Math.max(0, a.nitro - dt); a.turboT = Math.max(a.turboT, 0.12); }
       else a.nitroYaniyor = false;
       const azami = AZAMI_HIZ * Z.azami * (a.turboT > 0 ? 1.55 : 1) * (a.sinir || 1) * (a.patlakT > 0 ? 0.58 : 1);
       let gaz = kontrol ? g.gaz : 0;
@@ -727,15 +734,30 @@ const Dunya = (() => {
       if (af > bs) { if (af > bs * 1.25 && !rampada) a.patinaj = 1; af = bs; } else if (af < -bs) { if (Math.abs(vf) > 5) a.patinaj = -1; af = -bs; }
       if (af < -17 && vf > 7) a.patinaj = -1;                                                               // sert fren izi
       if (rampada && vf < rampaHiz) af = 34;
+      const vm = Math.max(1, Math.abs(vf)), egri = Math.min(0.235, 1.14 * 25 * (0.55 + 0.45 * Z.tutus) / (vm * vm));
+      let hedefR = a.direk * egri * vf, guc = (Z.tutus < 0.5 ? 1.6 + 9 * Z.tutus : 19) * basma;
+      if (a.el > 0) {
+        // Kilitli arka teker yana tutunamaz: hangi yöne kayıyorsa tam tersine sürter. Ön tekerler dönmeye devam eder ve
+        // direksiyonun gösterdiği yana çeker; burun içeri girer, arka savrulur. Motor boşa alınır (debriyaj).
+        const hz = Math.hypot(vf, vs), k = a.el, on = tut * EL.on, ark = tut * EL.arka, r = -(a.wx * nx + a.wy * ny + a.wz * nz);
+        let fF, fS;
+        if (hz < 0.9) { fF = kis(-vf * 14 + G * gy, -ark, ark); fS = kis(-vs * 13, -on - ark, on + ark); }      // durdu: kol çekiliyken yokuşta da kaymaz
+        else {
+          const aV = Math.atan2(vs + EL.kol * r, Math.abs(vf)), de = kis(a.direk * 0.52 * (vf < 0 ? -1 : 1), aV - 0.28, aV + 0.28), fr = gaz < 0 && vf > 0.6 ? -gaz : 0, Fo = on * (1 - 0.4 * fr) * kis((de - aV) / 0.2, -1, 1);   // ön lastik en iyi tuttuğu açıda çeker
+          const as2 = vs - EL.kol * r, h2 = Math.hypot(vf, as2) || 1;
+          fF = -Math.sin(de) * Fo * (vf < 0 ? -1 : 1) - vf / h2 * ark - on * 0.95 * fr; fS = Math.cos(de) * Fo - as2 / h2 * ark;      // fr: ayak freni de basılıysa ön tekerler de frenler
+        }
+        af += (fF - af) * k; as += (fS - as) * k;
+        hedefR += (a.direk * a.elYon * EL.don * Math.min(1, hz / 7.5) - hedefR) * k; guc += (EL.guc * (0.3 + 0.7 * Math.min(1, Z.tutus)) * basma - guc) * k;
+        if (elCek && hz > 1.2) a.patinaj = -1;
+      }
       if (Math.abs(vs) > 1.9) a.kayiyor = Math.min(1, (Math.abs(vs) - 1.9) / 5);
       a.vx += (gx * af + yx * as) * dt; a.vy += (gy * af + yy * as) * dt; a.vz += (gz * af + yz * as) * dt;
       // kuvvetler yerden geldiği için gövde yatar / burun kaldırır
       { const h2 = ARAC.agY * 0.6, qx = gx * af * 0.8 + yx * as, qy = gy * af * 0.8 + yy * as, qz = gz * af * 0.8 + yz * as, rx = -nx * h2, ry = -ny * h2, rz = -nz * h2; tork(a, (ry * qz - rz * qy) * dt, (rz * qx - rx * qz) * dt, (rx * qy - ry * qx) * dt); }
       // dönme: direksiyon açısına göre hedef dönme hızı (hız arttıkça açı kısılır)
-      const vm = Math.max(1, Math.abs(vf)), egri = Math.min(0.235, 1.14 * 25 * (0.55 + 0.45 * Z.tutus) / (vm * vm));
-      const hedefR = a.direk * egri * vf, r = -(a.wx * nx + a.wy * ny + a.wz * nz);
-      const guc = (Z.tutus < 0.5 ? 1.6 + 9 * Z.tutus : 19) * basma * (a.savrulT > 0 ? Math.max(0.06, 1 - a.savrulT * 2.2) : 1);
-      const dr = kis((hedefR - r) * 11, -guc, guc) * dt;
+      if (a.savrulT > 0) guc *= Math.max(0.06, 1 - a.savrulT * 2.2);
+      const r = -(a.wx * nx + a.wy * ny + a.wz * nz), dr = kis((hedefR - r) * 11, -guc, guc) * dt;
       a.wx -= nx * dr; a.wy -= ny * dr; a.wz -= nz * dr;
       // devrilmeye karşı hafif destek
       if (a.savrulT <= 0) tork(a, (uy * nz - uz * ny) * 5 * dt, (uz * nx - ux * nz) * 5 * dt, (ux * ny - uy * nx) * 5 * dt);

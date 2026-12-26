@@ -65,7 +65,8 @@
             <li><b>Yol ekleme:</b> Yolunu pistin ucuna kendin eklersin. İstersen önce Ters çevir'e bas, sonra Yola ekle'ye. Bitiş her turda yeni uca taşınır. Bazı yollarda korkuluk var, bazılarında yer yer, bazılarında hiç yok: aşağı düşebilirsin!</li>
             <li><b>Tuzak koyma:</b> Herkes aynı anda tuzağını yolun istediği yerine koyar. Bilgisayar: fareyle gez, <b>tıkla</b> koy, <b>R</b> çevir. Telefon: dokunup yer seç, sonra Koy.</li>
             <li><b>Haritaya bakma:</b> Yarış dışında sol tuşla sürükle: 360° döndür. Sağ tuşla sürükle: kaydır. Tekerlek: yakınlaş. Telefonda tek parmak döndürür, iki parmak kaydırır ve yakınlaştırır.</li>
-            <li><b>Yarış:</b> <b>W / ↑</b> gaz, <b>S / ↓</b> fren ve geri, <b>A D / ← →</b> direksiyon, <b>Boşluk</b> basılı tut: nitro, <b>R</b> takılınca kurtar, <b>C</b> kamerayı değiştir, <b>H</b> korna.</li>
+            <li><b>Yarış:</b> <b>W / ↑</b> gaz, <b>S / ↓</b> fren ve geri, <b>A D / ← →</b> direksiyon, <b>Shift</b> (ya da <b>E</b>) basılı tut: nitro, <b>Boşluk</b> el freni, <b>R</b> takılınca kurtar, <b>C</b> kamerayı değiştir, <b>H</b> korna.</li>
+            <li><b>El freniyle dönüş:</b> Hızla giderken direksiyonu kır ve Boşluk'a yarım saniye bas: arka tekerler kilitlenir, araba arkasını savurup olduğu yerde döner. Bırakınca yola tutunur, gaza basıp çıkarsın. Uzun basarsan geriye bile dönersin. Telefonda (P) düğmesi, oyun kolunda LB ya da RB.</li>
             <li><b>Hasar:</b> Çarptıkça araban ezilir, camları kırılır, parçaları kopar, motoru tüter. Aşağı düşüp yeniden başlayınca araban yepyeni olur. Hasar arabanı yavaşlatmaz.</li>
             <li><b>Gösteri nitrosu:</b> Takla atıp tekerlek üstüne inersen, uzun uçarsan ya da uzun kayarsan nitro tüpün biraz dolar.</li>
             <li><b>Hava:</b> Her tur değişir: güneş, sabah sisi, gün batımı, gece, yağmur. Yağmurda yol kayar!</li>
@@ -145,7 +146,7 @@
     </div>
     <div id="gosterge" class="gizli">
       <div id="gucYazi"></div>
-      <div id="nitroGosterge"><div id="nitroKap"><div id="nitroDolu"></div></div><small>Nitro</small></div>
+      <div id="nitroGosterge"><div id="nitroKap"><div id="nitroDolu"></div></div><small>Nitro</small><kbd>Shift</kbd></div>
       <canvas id="hizSaati" width="10" height="10"></canvas>
     </div>
     <div id="tekrarYazi" class="gizli"><i></i>Turun en büyük kazası</div>
@@ -167,7 +168,7 @@
     <!-- Telefonda sürüş -->
     <div id="suruSol" class="dokunmatik surus"><button data-t="sol" aria-label="Sola dön">◀</button><button data-t="sag" aria-label="Sağa dön">▶</button></div>
     <div id="joystick" class="dokunmatik gizli2"><div id="joyTop"></div></div>
-    <div id="suruSag" class="dokunmatik surus"><button data-t="nitro" id="nitroBtn" aria-label="Nitro">🔥</button><button data-t="fren" aria-label="Fren">⬇</button><button data-t="gaz" class="buyuk" aria-label="Gaz">⬆</button></div>
+    <div id="suruSag" class="dokunmatik surus"><button data-t="nitro" id="nitroBtn" aria-label="Nitro">🔥</button><button data-t="el" id="elBtn" aria-label="El freni"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><circle cx="24" cy="24" r="12.5"/><path d="M11 11.5a18.5 18.5 0 0 0 0 25M37 11.5a18.5 18.5 0 0 1 0 25"/><path d="M21 30.5V17.5h4a3.9 3.9 0 0 1 0 7.8h-4" stroke-linejoin="round"/></g></svg></button><button data-t="fren" aria-label="Fren">⬇</button><button data-t="gaz" class="buyuk" aria-label="Gaz">⬆</button></div>
     <button id="kurtarBtn" class="dokunmatik surus" data-t="kurtar" aria-label="Arabayı kurtar">↺</button>
   </div>
 

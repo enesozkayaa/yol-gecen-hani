@@ -23,9 +23,16 @@ const Hud = (() => {
     return c;
   }
   let ibre = 0;
-  // bolge: [ön, arka, sol, sağ] 0..1 ezilme
-  function hiz(kmh, bolge, dt = 0.016, yaniyor = false) {
+  // El freni ışığı: gerçek arabadaki gibi, kol çekiliyken kırmızı yanar
+  function elIsigi(g, R, r, yanik) {
+    const q = R * 0.092; g.save(); g.translate(-R * 0.335, R * 0.63); g.strokeStyle = g.fillStyle = yanik ? '#ff4430' : 'rgba(255,255,255,.15)'; if (yanik) { g.shadowColor = '#ff1a00'; g.shadowBlur = 10 * r; }
+    g.lineWidth = q * 0.20; g.beginPath(); g.arc(0, 0, q, 0, 7); g.stroke(); for (const y of [0, PI]) { g.beginPath(); g.arc(0, 0, q * 1.42, y - 0.75, y + 0.75); g.stroke(); }
+    g.font = `900 ${q * 1.45}px ${YAZI}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('P', q * 0.03, q * 0.13); g.restore();
+  }
+  // bolge: [ön, arka, sol, sağ] 0..1 ezilme · el: el freni çekili mi
+  function hiz(kmh, bolge, dt = 0.016, yaniyor = false, el = false) {
     const c = $('hizSaati'), t = tuval(c); if (!t) return; const { g, w, r } = t, R = w / 2; c.kadran ||= kadranYap(w, r); g.drawImage(c.kadran, 0, 0, w, w); ibre += (kmh - ibre) * Math.min(1, dt * 11); g.save(); g.translate(R, R);
+    elIsigi(g, R, r, el);
     const a = aci(ibre); g.strokeStyle = yaniyor ? '#ffb43a' : '#5cc4ff'; g.globalAlpha = 0.9; g.lineWidth = R * 0.035; g.beginPath(); g.arc(0, 0, R * 0.925, BAS, a); g.stroke(); g.globalAlpha = 1;
     // hasar: arabanın üstten görünüşü, ezilen yanı sararır, kızarır
     const s = R * 0.0105; g.save(); g.translate(0, R * 0.60); g.scale(s, s);
