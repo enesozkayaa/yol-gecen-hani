@@ -15,10 +15,11 @@ const Motor = (() => {
   const birine = (no, m) => { const o = M.oyuncular[no]; if (o && !o.bot && cikisFn.birine) cikisFn.birine(o.id, m); };
   const rnd = (a, b) => a + Math.random() * (b - a);
   const aktifler = () => M.oyuncular.filter(o => !o.cikti);
+  const karistir = l => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };      // her dizilişin şansı eşit
   const dunyaYenile = () => { M.d = D.kur(M.ayar.ortam, M.dizi, M.parcalar); M.d.islak = M.saat === 'yagmur'; };
   function saatCek() {
     if (SAATLER.includes(M.ayar.hava)) return M.ayar.hava;
-    if (!M.saatTorba || !M.saatTorba.length) { const l = SAATLER.filter(s => s !== M.saat); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } M.saatTorba = l; }
+    if (!M.saatTorba || !M.saatTorba.length) M.saatTorba = karistir(SAATLER.filter(s => s !== M.saat));
     return M.saatTorba.pop();
   }
 
@@ -214,8 +215,9 @@ const Motor = (() => {
     const yerler = {};
     const sure = Math.max(M.ayar.yarisSure, Math.round(M.d.cizgi.length / 8) + 20);
     M.yaris = { t: -GERI_SAYIM, son: sure, bitenler: [], arabalar: {}, botlar: {} };
-    aktifler().forEach((o, i) => {
-      const y = D.baslangicYeri(M.d, i);
+    const akt = aktifler(), kura = karistir(akt.map((_, i) => i));      // başlangıç yerleri her yarışta kurayla dağıtılır: kimse hep önden başlamasın
+    akt.forEach((o, i) => {
+      const y = D.baslangicYeri(M.d, kura[i]);
       yerler[o.no] = y;
       const a = D.yeniAraba(y.x, y.y, y.z, y.a);
       const g = M.guc[o.no] || {};

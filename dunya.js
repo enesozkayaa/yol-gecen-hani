@@ -16,6 +16,7 @@ const Dunya = (() => {
   const ZEMIN_Y = -21;       // vadinin tabanı (ortalama)
   const SU_Y = -27.5;        // göl yüzeyi
   const BAS_UZ = 22, BIT_UZ = 20;   // başlangıç ve bitiş parçası (nokta sayısı)
+  const BASLA_I = 15;   // BAŞLA kapısının ve çizgisinin noktası; arabalar bunun gerisine dizilir
   const TAVAN = 54;          // pistin çıkabileceği en yüksek yer
   const USTGECIT = 5.8;      // üst üste geçen iki yol arasındaki en az yükseklik
 
@@ -1126,10 +1127,10 @@ const Dunya = (() => {
     }
   }
 
-  // Başlangıç dizilişi (iki sıra)
+  // Başlangıç dizilişi: ikişer ikişer. En arkadakinin kamerası da lastik duvarının önünde kalır
   function baslangicYeri(d, i) {
     const sat = Math.floor(i / 2), yan = i % 2 ? 2.4 : -2.4;
-    return { x: 15.2 - sat * 5.4 - (i % 2 ? 0.9 : 0), y: 0, z: yan, a: 0 };
+    return { x: BASLA_I * ADIM - 4.3 - sat * 5.4 - (i % 2 ? 0.9 : 0), y: 0, z: yan, a: 0 };
   }
 
   // ---------- Tuzak yerleştirme kuralları ----------
@@ -1484,7 +1485,7 @@ const Dunya = (() => {
     return { gaz, don, turbo };
   }
 
-  const api = { ORTAMLAR, YOLLAR, YOL_KARTLARI, TURLER, KATLAR, OLCU, SILGI_R, BOMBA_R, ARABA_R, ARAC, TEKER, AZAMI_HIZ, GENIS, ADIM, ZEMIN_Y, SU_Y, BAS_UZ, G,
+  const api = { ORTAMLAR, YOLLAR, YOL_KARTLARI, TURLER, KATLAR, OLCU, SILGI_R, BOMBA_R, ARABA_R, ARAC, TEKER, AZAMI_HIZ, GENIS, ADIM, ZEMIN_Y, SU_Y, BAS_UZ, BASLA_I, G,
     yolKur, uygunYol, cakisma, kur, parcaSekli, zemin, yuzeyYuk, hareketliDurum, adim, arabaCarp, yeniAraba, koyAraba, yenidenDog, ilerlemeBul, yerY, yerHam, gur2, fbm2, yawQ, carpQ,
     baslangicYeri, yerlestirmeHatasi, silgiHedefi, bombaHedefleri, botGirdi, yerel, dunyaya, karma, aciFark, kis, yumusak };
   if (typeof module !== 'undefined') module.exports = api;

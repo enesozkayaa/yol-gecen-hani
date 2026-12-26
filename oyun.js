@@ -5,7 +5,7 @@
 // =============================================================
 
 const Oyun = (() => {
-  const SURUM = 20;   // sw.js ONBELLEK numarasıyla aynı tut; oyuncular farklı sürümdeyse uyarı çıkar
+  const SURUM = 21;   // sw.js ONBELLEK numarasıyla aynı tut; oyuncular farklı sürümdeyse uyarı çıkar
   const $ = id => document.getElementById(id);
   const T_ = Dunya.TURLER, K_ = Dunya.KATLAR;
   const dokun = matchMedia('(pointer: coarse)').matches;
@@ -755,7 +755,10 @@ const Oyun = (() => {
     O.d.arabalar = [...O.arabalar.values()].map(c => c.s);
     O.arabalar.forEach(c => Sahne.arabaGuncelle(c.A, c.s, 1 / 60));
     const c = O.arabalar.get(O.benNo) || O.arabalar.values().next().value;
-    if (c) Sahne.kameraSinema({ h: c.s, A: c.A, R: 8.2, w0: c.s.a + 0.5, hiz: 0.98, yuk: 1.7, fov: 50, bul: 0 });      // geri sayımda kamera arabanın önünden arkasına dolanır
+    if (c) {      // geri sayımda kamera arabanın önünden arkasına dolanır: önünde araba varsa yolun dışından, yoksa (kapının ayağı girmesin) yolun ortasından ve yandakinin üstünden
+      const s = c.s, onuDolu = [...O.arabalar.values()].some(o => o.s.x - s.x > 3 && Math.abs(o.s.z - s.z) < 2), yon = (s.z > 0) === onuDolu ? 1 : -1;
+      Sahne.kameraSinema({ h: s, A: c.A, R: 8.2, w0: s.a + yon * 0.5, hiz: yon * 0.98, yuk: 1.7, kemer: onuDolu ? 0.5 : 1.7, sure: 2.2, fov: 50, bul: 0 });
+    }
     { const b = O.d.cizgi[Math.min(O.d.cizgi.length - 1, Dunya.BAS_UZ + 6)]; Sahne.yansimaCek(b.x, b.y, b.z); }
     Tekrar.basla([...O.arabalar.keys()]);
     fazYaz(`${O.tur}. yarış`, 'yesil');
@@ -904,7 +907,11 @@ const Oyun = (() => {
     $('nitroGosterge').classList.toggle('bos', !(a.nitro > 0)); $('nitroBtn').classList.toggle('bos', !(a.nitro > 0));
   }
   function siraCiz() {
-    const ilerleme = no => { const bi = O.bitenler.indexOf(no); if (bi >= 0) return 1e6 - bi; const c = O.arabalar.get(no); return c ? c.ci : -1; };
+    const ilerleme = no => {      // yol boyunca kaç metrede; yeşil yanmadan (ci 0) sıra başlangıç yerinden belli olur
+      const bi = O.bitenler.indexOf(no); if (bi >= 0) return 1e6 - bi;
+      const c = O.arabalar.get(no), C = c && O.d.cizgi[c.ci || 0]; if (!C) return -1;
+      const u = (c.s.x - C.x) * C.fx + (c.s.z - C.z) * C.fz; return C.s + (c.ci ? Dunya.kis(u, -1.5, 1.5) : u);
+    };
     const liste = [...O.arabalar.keys()].map(no => ({ no, u: ilerleme(no) })).sort((x, y) => y.u - x.u);
     O.izleListe = liste.map(x => x.no);
     if (O.izle) izleGuncelle();

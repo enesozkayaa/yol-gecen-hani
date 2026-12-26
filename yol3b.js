@@ -27,7 +27,7 @@ const Yol3B = (() => {
 	if ( abs( vYol2.z ) < 1.05 ) { float ka = fwidth( vYol2.z ) + 0.01, kk = smoothstep( 1.0 + ka, 1.0 - ka, abs( vYol2.z ) ) * smoothstep( 0.25, 0.30, ke ); br = mix( br, mix( vec3( 0.026 ), vec3( 0.80, 0.55, 0.03 ), smoothstep( 0.5 - aa, 0.5 + aa, abs( fract( v / 1.3 + 0.25 ) * 2.0 - 1.0 ) ) ), kk ); bm = max( bm, kk ); }
 	float bs = s - zBitS; if ( abs( bs ) < 1.5 && ke > 0.0 ) { vec2 q = floor( vec2( bs + 1.5, v + 60.0 ) / 0.75 ); br = mix( vec3( 0.018 ), vec3( 0.72 ), mod( q.x + q.y, 2.0 ) ); bm = max( bm, 0.97 ); }
 	bs = s - zBasS; bm = max( bm, smoothstep( 0.22, 0.18, abs( bs ) ) * step( 0.9, ke ) );
-	if ( s < 20.0 ) for ( int i = 0; i < 6; i ++ ) { float od = mod( float( i ), 2.0 ), gx = 15.2 - floor( float( i ) / 2.0 ) * 5.4 - od * 0.9 + 2.35, gz = od > 0.5 ? 2.4 : -2.4; vec2 q = abs( vec2( s - gx, v - gz ) ); bm = max( bm, max( step( q.x, 0.06 ) * step( q.y, 1.15 ), step( abs( q.y - 1.12 ), 0.05 ) * step( gx - s, 0.9 ) * step( 0.0, gx - s ) ) ); }
+	if ( s < zBasS + 0.5 ) for ( int i = 0; i < 6; i ++ ) { float od = mod( float( i ), 2.0 ), gx = zBasS - 4.3 - floor( float( i ) / 2.0 ) * 5.4 - od * 0.9 + 2.35, gz = od > 0.5 ? 2.4 : -2.4; vec2 q = abs( vec2( s - gx, v - gz ) ); bm = max( bm, max( step( q.x, 0.06 ) * step( q.y, 1.15 ), step( abs( q.y - 1.12 ), 0.05 ) * step( gx - s, 0.9 ) * step( 0.0, gx - s ) ) ); }
 	bm *= 0.30 + 0.70 * asn; diffuseColor.rgb = mix( diffuseColor.rgb, br * ( 0.80 + 0.35 * zn2.r ), bm ); roughnessFactor = mix( roughnessFactor, 0.62, bm * 0.8 );
 	if ( zIslak > 0.0 ) { float su = smoothstep( 0.50, 0.60, zn.r * 0.7 + zn2.g * 0.18 + iz * 0.10 ) * zIslak; diffuseColor.rgb *= 1.0 - 0.45 * zIslak; roughnessFactor = mix( roughnessFactor, 0.30, zIslak * 0.8 ); roughnessFactor = mix( roughnessFactor, 0.035, su ); normal = normalize( mix( normal, nonPerturbedNormal, max( su, zIslak * 0.4 ) ) );
 		vec2 rp = vec2( s, v ) * 2.6, ri = floor( rp ); float rr = fract( sin( dot( ri, vec2( 12.99, 78.23 ) ) ) * 43758.5 ), rt = fract( zZaman * 1.5 + rr ), rd = length( fract( rp ) - 0.5 ); normal = normalize( normal + vec3( dFdx( rd ), dFdy( rd ), 0.0 ) * 14.0 * zYagmur * su * smoothstep( 0.05, 0.0, abs( rd - rt * 0.45 ) ) * ( 1.0 - rt ) ); }
@@ -230,7 +230,7 @@ const Yol3B = (() => {
       lastikG ??= new T.TorusGeometry(0.33, 0.145, 10, 20).rotateX(PI / 2); const m = []; for (const l of L) for (let k = 0; k < 14; k++) for (let y = 0; y < 4; y++) for (const u of [-0.34, 0.34]) { const v = -l.hv + 0.42 + k * (l.hv * 2 - 0.84) / 13, [x, z] = Dunya.dunyaya(l.cx, l.cz, l.r, u + (Math.sin(k * 7 + y * 3) * 0.03), v); m.push([x, l.y0 + 0.145 + y * 0.285, z, (k + (u > 0)) % 4 < 2]); }
       const b = new T.InstancedMesh(lastikG, M.lastik, m.length), r = new T.Color(); m.forEach(([x, y, z, k], i) => { m4.makeRotationY(i * 1.7); m4.setPosition(x, y, z); b.setMatrixAt(i, m4); b.setColorAt(i, r.setScalar(k ? 1 : 1).setRGB(...(k ? [1, 1, 1] : [16, 1.4, 1.1]))); }); b.castShadow = b.receiveShadow = true; b.frustumCulled = false; g.add(b);
     }
-    if (hangi(0)) kapi(g, C[13], 'BAŞLA', ['#1f7a3c', '#0d4a22'], '#ffffff', 'YOL GEÇEN HANI', d);
+    if (hangi(0)) kapi(g, C[Dunya.BASLA_I], 'BAŞLA', ['#1f7a3c', '#0d4a22'], '#ffffff', 'YOL GEÇEN HANI', d);
     if (hangi(C[d.bitisI].si)) kapi(g, C[d.bitisI], 'BİTİŞ', ['#b3201a', '#6d0f0c'], '#ffe27a', 'YOL GEÇEN HANI', d);
   }
   // Çelik kafes kapı: iki ayak, üst kiriş, iki yüzünde de okunan afiş
@@ -259,6 +259,6 @@ const Yol3B = (() => {
     const m = new T.Mesh(A.geo(), new T.MeshBasicMaterial({ color: renk, transparent: true, opacity: 0.42, depthWrite: false, side: T.DoubleSide, toneMapped: false })); m.renderOrder = 5; return m;
   }
   function gece(x) { matKur(); U.zLamba.value = x; M.isik.emissiveIntensity = x * 14; M.kedi.emissiveIntensity = 0.25 + x; for (const k in yaziDepo) if (k.endsWith('m')) yaziDepo[k].emissiveIntensity = 0.06 + x * 0.5; }
-  function cizgiler(d) { U.zBitS.value = d.cizgi[d.bitisI].s; U.zBasS.value = d.cizgi[13].s; }
+  function cizgiler(d) { U.zBitS.value = d.cizgi[d.bitisI].s; U.zBasS.value = d.cizgi[Dunya.BASLA_I].s; }
   return { yap, hayalet, gece, cizgiler, matKur, Ag, cati, supur, tuval, get M() { return matKur(); }, U };
 })();
